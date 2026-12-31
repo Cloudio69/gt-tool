@@ -198,8 +198,36 @@ body:has(#start:not([hidden])) .maplibregl-ctrl-group { display: none; }
 #stops .edit svg { width: 16px; height: 16px; stroke-width: 2; }
 #stops .visit .what { padding-right: 38px; }
 
+/* Riassunto */
+#recap-open { flex: none; margin: 0 14px 12px; font-size: 14px; font-weight: 500; }
+.recap-head { display: flex; align-items: center; gap: 8px; }
+.recap-head h2 { flex: 1; margin: 0; }
+#recap-when { min-width: 0; max-width: 240px; padding: 8px 10px; border: 0; border-radius: 8px; font: inherit; color: var(--text); background: var(--dusk-up); cursor: pointer; }
+#recap dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin: 18px 0 14px; }
+#recap dt { font-size: 13px; color: var(--soft); }
+#recap dd { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+#recap h3 { margin: 22px 0 6px; font-size: 17px; }
+#recap ol, #recap ul { margin: 0; padding: 0; list-style: none; }
+#recap li { display: flex; align-items: center; gap: 4px; }
+#recap .top { counter-reset: posto; }
+#recap .top li { counter-increment: posto; }
+#recap .top li::before { content: counter(posto); flex: none; width: 24px; color: var(--soft); text-align: right; }
+#recap .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 7px 10px; background: none; text-align: left; }
+#recap .go:hover, #recap .edit:hover { background: var(--dusk-up); }
+#recap ul .go { margin: 0 -10px; }
+#recap .what { flex: 1; min-width: 0; }
+#recap .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+#recap small { display: block; font-size: 13px; color: var(--soft); }
+#recap b { white-space: nowrap; }
+#recap .edit { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; background: none; color: var(--soft); }
+#recap .edit svg { width: 16px; height: 16px; stroke-width: 2; }
+#recap .modes li { display: grid; grid-template-columns: 20px 124px 1fr 76px; gap: 10px; padding: 5px 0; }
+#recap .modes svg { width: 20px; height: 20px; stroke-width: 2; color: var(--c); }
+#recap .modes b { text-align: right; }
+.bar i { display: block; height: 8px; border-radius: 4px; background: var(--c); }
+
 /* Video */
-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px; border: 0; border-radius: 16px; background: var(--dusk); color: var(--text); overflow: auto; }
+dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px; border: 0; border-radius: 16px; background: var(--dusk); color: var(--text); overflow: auto; scrollbar-color: var(--line) transparent; }
 dialog::backdrop { background: rgba(6, 11, 26, .93); }
 dialog h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
 dialog p { margin: 0 0 14px; }
@@ -266,6 +294,8 @@ canvas { width: 100%; height: 100%; display: block; }
 /* Schermi touch */
 @media (pointer: coarse) {
   #tools > button, #layers-open, [data-period], #prev, #next { min-height: 44px; }
+  #recap-open, #recap-when, #recap-close { min-height: 44px; }
+  #recap .edit { width: 44px; height: 44px; }
   #stops .edit { width: 44px; height: 44px; right: 4px; }
   .lang button { min-width: 44px; min-height: 38px; }
 }

@@ -61,6 +61,10 @@ function createDemoTimeline() {
   visit(4, 10.1, 4, 13, P.taormina);
   move(4, 13, 13.6, 'WALKING', [P.taormina, [37.8540, 15.2960], [37.8525, 15.3000], P.isola]);
   visit(4, 13.6, 4, 23.9, P.isola);
-  return { semanticSegments: out };
+  const NAMES = {
+    colosseo: 'Colosseo', pantheon: 'Pantheon', termini: 'Roma Termini', hotelFi: 'Hotel Firenze', uffizi: 'Uffizi', piazzale: 'Piazzale Michelangelo',
+    pisa: 'Pisa Galilei', catania: 'Catania Fontanarossa', hotelCt: 'Hotel Catania', etna: 'Etna', taormina: 'Taormina', isola: 'Isola Bella',
+  };
+  return { semanticSegments: out, names: Object.entries(NAMES).map(([k, name]) => ({ placeId: '', lat: P[k][0], lng: P[k][1], name })) };
 }
 if (typeof module !== 'undefined') module.exports = createDemoTimeline;

@@ -49,6 +49,7 @@
     </div>
     <dl id="summary"></dl>
     <div id="legend"></div>
+    <button id="recap-open">Riassunto e tappe più visitate</button>
     <ol id="stops"></ol>
   </section>
 
@@ -112,6 +113,10 @@
     <div class="row"><button value="add" class="primary">Aggiungi</button><button value="replace">Sostituisci</button><button value="">Annulla</button></div>
   </form>
 </dialog>
+<dialog id="recap" aria-labelledby="recap-title">
+  <div class="recap-head"><h2 id="recap-title">Riassunto</h2><select id="recap-when" aria-label="Periodo"></select><button type="button" id="recap-close">Chiudi</button></div>
+  <div id="recap-body"></div>
+</dialog>
 <dialog id="video" aria-labelledby="video-title">
   <h2 id="video-title">Crea un video</h2>
   <form id="video-form">
@@ -148,6 +153,7 @@
 <script src="js/parser.js"></script>
 <script src="js/times.js"></script>
 <script src="js/search.js"></script>
+<script src="js/recap.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/mp4.js"></script>
 <script src="js/video.js"></script>

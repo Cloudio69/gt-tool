@@ -49,6 +49,7 @@ Poi passa il JSON sul computer. Vanno bene anche i vecchi file di Google Takeout
 
 - rivedere un giorno, una settimana, un mese, un anno o tutto quanto, alla velocità che vuoi
 - vedere gli orari del posto in cui eri, anche all'estero
+- aprire un riassunto con le tappe più visitate, i mezzi usati e i record, di sempre o di un anno solo
 - cercare un posto e scoprire quando ci sei stato, o se ci sei solo passato
 - dare un nome alle soste, visto che Google spesso non lo mette
 - cambiare mappa: satellite, stradale, topografica o scura, con o senza rilievo
@@ -86,6 +87,7 @@ JavaScript semplice, senza compilazione.
     js/parser.js    legge i file di Google
     js/times.js     fusi orari
     js/search.js    ricerca dei posti
+    js/recap.js     riassunto e tappe più visitate
     js/video.js     crea il video
     js/mp4.js       scrive il file MP4
     js/demo.js      viaggio di esempio

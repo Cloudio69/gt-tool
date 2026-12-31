@@ -49,6 +49,7 @@ Then copy the JSON to your computer. Old Google Takeout files work too, even sev
 
 - replays a day, a week, a month, a year or everything, at whatever speed you like
 - shows local times for wherever you were, abroad too
+- sums it all up: most visited places, how you got around and your records, for all time or a single year
 - lets you search for a place and see when you were there, or if you only passed through
 - lets you name your stops, since Google often doesn't
 - switches between satellite, street, topographic and dark maps, with or without terrain
@@ -86,6 +87,7 @@ Plain JavaScript, no build step.
     js/parser.js    reads the Google files
     js/times.js     time zones
     js/search.js    place search
+    js/recap.js     summary and most visited places
     js/video.js     makes the video
     js/mp4.js       writes the MP4 file
     js/demo.js      sample trip

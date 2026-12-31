@@ -716,7 +716,7 @@
   };
   const pick = () => { $('file').value = ''; $('file').click(); };
   document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = pick; });
-  document.querySelector('[data-demo]').onclick = () => start(parse([createDemoTimeline()]), true);
+  document.querySelector('[data-demo]').onclick = () => { const trip = createDemoTimeline(); names = trip.names; start(parse([trip]), true); };
   $('file').onchange = (e) => { if (e.target.files.length) open(e.target.files); };
   addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
   addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
@@ -831,13 +831,14 @@
     applyNames(seg);
     const ol = $('stops'), y = ol.scrollTop;
     buildRows(); currentRow = null; draw(); drawTracks(); ol.scrollTop = y;
+    if ($('recap').open) drawRecap();
     if ($('forget').hidden || isDemo) return;
     try { await saveNames(); } catch (e) { console.error(e); notice(tr('Nome cambiato, ma non riesco a salvarlo in questo browser.')); }
   }
   $('namer').onsubmit = (e) => { e.preventDefault(); rename($('namer-input').value.trim()); };
   $('namer-reset').onclick = () => rename('');
   $('namer-close').onclick = closeNamer;
-  $('namer').onkeydown = (e) => { if (e.key === 'Escape') closeNamer(); };
+  $('namer').onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); closeNamer(); } };
   addEventListener('pointerdown', (e) => { if (!$('namer').contains(e.target)) closeNamer(); }, true);
 
   const rowText = (row) => (row.seg.type === 'visit' ? [row.seg.name || tr('Sosta senza nome'), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${durText(row.to - row.from)}`]
@@ -949,6 +950,74 @@
   $('map').addEventListener('pointerdown', () => { found.hidden = true; });
   $('search-text').onfocus = () => { if ($('search-text').value.trim() && found.childNodes.length) found.hidden = false; };
   $('search').onkeydown = (e) => { if (e.key === 'Escape') { closeSearch(); $('search-text').value = ''; } };
+
+  // Riassunto
+  const recapOf = createRecap(haversine, () => times);
+  let recapSpans = [];
+  function ring(s) {
+    const r = .1 / 111.2, k = Math.max(.05, Math.cos(s.lat * Math.PI / 180));
+    return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: Array.from({ length: 49 }, (_, i) => [s.lng + r / k * Math.cos(i * Math.PI / 24), s.lat + r * Math.sin(i * Math.PI / 24)]) } };
+  }
+  function showPlace(p, [from, to]) {
+    $('recap').close(); setFollow(false);
+    const mine = new Set(p.segs);
+    map.getSource('area').setData(ring(p.seg));
+    map.setPadding(padding());
+    map.flyTo({ center: [p.seg.lng, p.seg.lat], zoom: 15, pitch: 30, bearing: 0, freezeElevation: true, duration: calm ? 0 : 1600 });
+    showFound(p.name || tr('Sosta senza nome'), finder.daysAt(data, null, (s) => mine.has(s)).filter((d) => d.day >= from && d.day < to));
+  }
+  function recapPlace(p, span) {
+    const li = el('li'), b = el('button', 'go'), what = el('span', 'what'), edit = el('button', 'edit');
+    what.append(el('span', 'name', p.name || tr('Sosta senza nome')), el('small', '', tr('{t} in tutto, ultima volta {d}', { t: durText(p.stay), d: F.shortY.format(p.last) })));
+    b.append(what, el('b', '', p.days === 1 ? tr('1 giorno') : tr('{n} giorni', { n: p.days.toLocaleString(lang.locale) })));
+    b.onclick = () => showPlace(p, span);
+    edit.append(icon(8)); edit.title = tr(p.name ? 'Cambia nome' : 'Dai un nome');
+    edit.setAttribute('aria-label', p.name ? tr('Cambia nome a {nome}', { nome: p.name }) : tr('Dai un nome a questa sosta'));
+    edit.onclick = () => { const q = edit.getBoundingClientRect(); openNamer(p.seg, q.right, q.top); };
+    li.append(b, edit); return li;
+  }
+  function drawRecap() {
+    const span = recapSpans[$('recap-when').value], r = recapOf(data, ...span), body = $('recap-body'), out = [];
+    const stat = (label, value) => { const d = el('div'); d.append(el('dt', '', label), el('dd', '', value)); return d; };
+    const record = (label, value, detail, go) => {
+      const li = el('li'), b = el('button', 'go'), what = el('span', 'what');
+      what.append(el('span', 'name', label), el('small', '', detail)); b.append(what, el('b', '', value)); b.onclick = go; li.append(b); return li;
+    };
+    if (!r.places.length && !r.modes.length) return void body.replaceChildren(el('p', 'quiet', tr('In questo periodo non ci sono spostamenti.')));
+    const stats = el('dl');
+    stats.append(stat(tr('Distanza'), kmText(r.km)), stat(tr('In movimento'), durText(r.moving)), stat(tr('Giorni in giro'), r.days.toLocaleString(lang.locale)), stat(tr('Luoghi'), r.places.length.toLocaleString(lang.locale)));
+    out.push(stats);
+    if (r.km >= 40075) out.push(el('p', 'quiet', tr('Come fare {n} volte il giro della Terra.', { n: (r.km / 40075).toLocaleString(lang.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })));
+    if (r.places.length) { const ol = el('ol', 'top'); ol.append(...r.places.slice(0, 10).map((p) => recapPlace(p, span))); out.push(el('h3', '', tr('Tappe più visitate')), ol); }
+    if (r.modes.length) {
+      const ul = el('ul', 'modes');
+      for (const [m, k] of r.modes) {
+        const li = el('li'), bar = el('i'); li.style.setProperty('--c', MODE[m][1]); bar.style.width = Math.max(1, k / r.modes[0][1] * 100) + '%';
+        const box = el('span', 'bar'); box.append(bar); li.append(icon(m), el('span', '', modeName(m)), box, el('b', '', kmText(k))); ul.append(li);
+      }
+      out.push(el('h3', '', tr('Come ti sei spostato')), ul);
+    }
+    const records = el('ul');
+    if (r.day) records.append(record(tr('Giorno con più strada'), kmText(r.day.km), F.day.format(r.day.day), () => { $('recap').close(); openDay(r.day.day); }));
+    if (r.trip) records.append(record(tr('Spostamento più lungo'), kmText(r.trip.km), `${modeName(r.trip.mode)}, ${F.shortY.format(r.trip.start)}`, () => { $('recap').close(); goThere(r.trip.start); }));
+    if (r.far) records.append(record(tr('Più lontano da casa'), kmText(r.far.km), `${r.far.place.name || tr('Sosta senza nome')}, ${F.shortY.format(r.far.place.last)}`, () => showPlace(r.far.place, span)));
+    if (records.children.length) out.push(el('h3', '', tr('Record')), records);
+    body.replaceChildren(...out);
+  }
+  $('recap-open').onclick = () => {
+    closeSearch(); setPlaying(false);
+    const when = $('recap-when'), a = times.local(first).getUTCFullYear(), b = times.local(last - 1).getUTCFullYear();
+    recapSpans = []; when.replaceChildren();
+    const add = (text, span) => { const o = el('option', '', text); o.value = recapSpans.push(span) - 1; when.append(o); return o; };
+    add(tr('Tutto'), bounds('all'));
+    if (period !== 'all' && period !== 'year') add($('date-text').textContent, [w0, w1]);
+    if (b > a) for (let y = b; y >= a; y--) { const o = add(String(y), [times.at(y, 0, 1), times.at(y + 1, 0, 1)]); if (period === 'year' && y === times.local(w0).getUTCFullYear()) o.selected = true; }
+    // Il riquadro dei nomi deve stare sopra la finestra
+    $('recap').append($('namer')); drawRecap(); $('recap').showModal(); $('recap').scrollTop = 0;
+  };
+  $('recap-when').onchange = drawRecap;
+  $('recap-close').onclick = () => $('recap').close();
+  $('recap').onclose = () => { closeNamer(); document.body.append($('namer')); };
 
   const maker = createVideoMaker(map, {
     begin({ seconds, names }) {

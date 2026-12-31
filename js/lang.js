@@ -76,6 +76,13 @@ const ENGLISH = {
   'Cerco…': 'Searching…', 'Non trovo «{q}». Prova ad aggiungere la città.': 'Can’t find “{q}”. Try adding the city.',
   'Ricerca: © OpenStreetMap contributors': 'Search: © OpenStreetMap contributors',
   'La ricerca non risponde. Controlla la connessione e riprova tra poco.': 'Search isn’t responding. Check your connection and try again shortly.',
+  // Riassunto
+  'Riassunto': 'Summary', 'Riassunto e tappe più visitate': 'Summary and most visited places',
+  'Tappe più visitate': 'Most visited places', 'Come ti sei spostato': 'How you got around', 'Record': 'Records',
+  'Giorni in giro': 'Days out', '1 giorno': '1 day', '{t} in tutto, ultima volta {d}': '{t} in total, last time {d}',
+  'Come fare {n} volte il giro della Terra.': 'That’s {n} times around the Earth.',
+  'Giorno con più strada': 'Day with the most distance', 'Spostamento più lungo': 'Longest trip', 'Più lontano da casa': 'Farthest from home',
+  'In questo periodo non ci sono spostamenti.': 'There are no trips in this period.',
   // Video
   'Crea un video': 'Make a video', 'Formato': 'Format', 'Orizzontale': 'Landscape', 'Verticale, per il telefono': 'Portrait, for phones',
   'Durata del percorso': 'Route length', 'Mostra nomi e orari delle soste': 'Show stop names and times',
