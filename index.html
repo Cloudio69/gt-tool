@@ -9,10 +9,14 @@
 <link rel="icon" type="image/svg+xml" href="css/icona.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-drop="Rilascia i file per aprirli">
 <div id="map"></div>
 
 <main id="start">
+  <div class="lang" role="group" aria-label="Lingua">
+    <button type="button" data-lang="it" lang="it" aria-label="Italiano" title="Italiano"><img src="css/it.svg" alt=""></button>
+    <button type="button" data-lang="en" lang="en" aria-label="English" title="English"><img src="css/en.svg" alt=""></button>
+  </div>
   <div class="start-box">
     <h1>Rivedi i tuoi spostamenti</h1>
     <p>Trascina qui il file JSON della tua cronologia di Google Maps, oppure sceglilo dal computer.</p>
@@ -75,6 +79,10 @@
     <button id="video-open">Crea video</button>
     <button data-open>Apri file</button>
     <button id="forget" hidden>Cancella i miei dati</button>
+    <div class="lang" role="group" aria-label="Lingua">
+      <button type="button" data-lang="it" lang="it" aria-label="Italiano" title="Italiano"><img src="css/it.svg" alt=""></button>
+      <button type="button" data-lang="en" lang="en" aria-label="English" title="English"><img src="css/en.svg" alt=""></button>
+    </div>
   </div>
 
   <section id="dock" aria-label="Riproduzione">
@@ -136,6 +144,7 @@
 <input type="file" id="file" accept=".json,application/json" multiple hidden>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script src="js/lang.js"></script>
 <script src="js/parser.js"></script>
 <script src="js/times.js"></script>
 <script src="js/search.js"></script>

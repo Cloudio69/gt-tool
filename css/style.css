@@ -84,7 +84,15 @@ summary { cursor: pointer; font-weight: 500; }
 details p { margin: 8px 0; color: var(--soft); }
 details b { color: var(--text); }
 .start-box > .quiet { font-size: 14px; color: var(--soft); }
-body.dragging::after { content: 'Rilascia i file per aprirli'; position: fixed; inset: 14px; z-index: 20; display: grid; place-items: center; border: 3px dashed var(--sun); border-radius: 18px; background: rgba(15, 24, 48, .85); font-size: 28px; font-weight: 700; }
+body.dragging::after { content: attr(data-drop); position: fixed; inset: 14px; z-index: 20; display: grid; place-items: center; border: 3px dashed var(--sun); border-radius: 18px; background: rgba(15, 24, 48, .85); font-size: 28px; font-weight: 700; }
+
+/* Bandiere */
+.lang { display: flex; gap: 2px; padding: 3px; border-radius: 8px; }
+.lang button { display: grid; place-items: center; padding: 0 7px; min-height: 32px; border-radius: 6px; background: none; opacity: .5; }
+.lang button:hover { background: var(--dusk-up); opacity: 1; }
+.lang button[aria-pressed=true] { background: var(--dusk-up); opacity: 1; }
+.lang img { display: block; width: 27px; height: 18px; border-radius: 3px; }
+#start .lang { position: absolute; top: 14px; right: 14px; background: var(--dusk); }
 
 /* Tappe */
 #panel { position: absolute; z-index: 2; top: 14px; left: 14px; bottom: 180px; width: var(--panel-w); background: var(--dusk); border-radius: 14px; padding: 14px 0 0; display: flex; flex-direction: column; }
@@ -237,8 +245,9 @@ canvas { width: 100%; height: 100%; display: block; }
   #toggle-panel { display: block; }
   #tools { left: 10px; right: 10px; top: 10px; max-width: none; justify-content: flex-start; font-size: 14px; }
   #tools button { padding: 7px 10px; }
-  #tools #search { flex: 1 0 100%; }
-  #found { width: 100%; }
+  #tools #search { order: -2; flex: 1 1 calc(100% - 110px); }
+  #tools .lang { order: -1; }
+  #found { width: calc(100vw - 20px); }
   #panel { display: none; top: 104px; left: 10px; bottom: 234px; width: calc(100% - 20px); }
   #panel.open, .wide #panel.open { display: flex; }
   #collapse { display: none; }
@@ -258,6 +267,7 @@ canvas { width: 100%; height: 100%; display: block; }
 @media (pointer: coarse) {
   #tools > button, #layers-open, [data-period], #prev, #next { min-height: 44px; }
   #stops .edit { width: 44px; height: 44px; right: 4px; }
+  .lang button { min-width: 44px; min-height: 38px; }
 }
 @media (pointer: coarse) and (max-width: 760px) {
   #panel { top: 114px; }

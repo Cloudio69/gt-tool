@@ -19,18 +19,18 @@ Your Google Timeline, played back on a 3D globe
 
 **[Try it online](https://cloudio69.github.io/gt-tool/)**
 
-<img src="docs/schermata.jpg" alt="A day from the sample trip" width="820">
+<img src="docs/screenshot.jpg" alt="A day from the sample trip" width="820">
 
 </div>
 
 Google knows where you've been for years, but browsing it in Maps is a pain. This page takes your Timeline export and plays it back on a 3D globe, with a timeline you can scrub through.
 
-The interface is in Italian only for now.
+It speaks English and Italian: it follows your browser's language, and you can switch with the flags at the top.
 
 ## How to use it
 
 1. Open [cloudio69.github.io/gt-tool](https://cloudio69.github.io/gt-tool/) in Chrome or Edge.
-2. Drop your Google file on the page, or try the sample trip ("viaggio di esempio").
+2. Drop your Google file on the page, or try the sample trip.
 
 If you'd rather keep it on your computer, download the project (Code > Download ZIP), extract the folder and open `index.html`.
 
@@ -58,7 +58,7 @@ Every now and then Google makes up trips like 5000 km in 19 minutes. Anything ab
 
 ## Your data
 
-Your browser reads the file and doesn't send it to anyone. Reload the page and it's gone, unless you tick "Ricorda su questo computer" (remember on this computer). There's a button to delete it.
+Your browser reads the file and doesn't send it to anyone. Reload the page and it's gone, unless you tick "Remember on this computer". There's a button to delete it.
 
 Some things do go out, and you should know about them:
 
@@ -82,6 +82,7 @@ Plain JavaScript, no build step.
     index.html      the page
     css/style.css   styles
     js/app.js       map, timeline, controls
+    js/lang.js      English translation
     js/parser.js    reads the Google files
     js/times.js     time zones
     js/search.js    place search

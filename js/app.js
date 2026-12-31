@@ -1,7 +1,8 @@
 (() => {
   'use strict';
+  const lang = createLang(), tr = lang.tr;
   if (!window.maplibregl) {
-    document.getElementById('message').textContent = 'La mappa non si è caricata. Controlla la connessione e ricarica la pagina.';
+    document.getElementById('message').textContent = tr('La mappa non si è caricata. Controlla la connessione e ricarica la pagina.');
     return;
   }
   const { haversine, BREAK, parse } = createTimelineParser();
@@ -22,18 +23,22 @@
   const small = () => innerWidth <= 760;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   let times = createTimes();
-  const fmt = (o) => { const f = new Intl.DateTimeFormat('it-IT', { ...o, timeZone: 'UTC' }); return { format: (t) => f.format(times.local(t)) }; };
+  const fmt = (o) => {
+    const make = (locale) => new Intl.DateTimeFormat(locale, { ...o, timeZone: 'UTC' }), by = { 'it-IT': make('it-IT'), 'en-GB': make('en-GB') };
+    return { format: (t) => by[lang.locale].format(times.local(t)) };
+  };
+  const modeName = (m) => tr(MODE[m][0]);
   const F = {
     time: fmt({ hour: '2-digit', minute: '2-digit' }), day: fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     short: fmt({ day: 'numeric', month: 'short' }), shortY: fmt({ day: 'numeric', month: 'short', year: 'numeric' }),
     month: fmt({ month: 'long', year: 'numeric' }), weekday: fmt({ weekday: 'short', day: 'numeric' }), mon: fmt({ month: 'short' }),
   };
-  const kmText = (k) => (k < 1 ? `${Math.round(k * 1000)} m` : `${k.toLocaleString('it-IT', { maximumFractionDigits: k < 100 ? 1 : 0 })} km`);
+  const kmText = (k) => (k < 1 ? `${Math.round(k * 1000)} m` : `${k.toLocaleString(lang.locale, { maximumFractionDigits: k < 100 ? 1 : 0 })} km`);
   const durText = (ms) => {
     const m = Math.round(ms / 6e4);
     if (m < 60) return `${m} min`;
     if (m < 2880) return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
-    return `${Math.round(m / 1440)} giorni`;
+    return tr('{n} giorni', { n: Math.round(m / 1440) });
   };
 
   // Mappa
@@ -57,13 +62,13 @@
       projection: { type: 'globe' },
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {
-        satellite: raster([esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], 'Immagini © Esri, Maxar, Earthstar Geographics', 18),
+        satellite: raster([esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], '© Esri, Maxar, Earthstar Geographics', 18),
         labels: raster([esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], '', 18),
         streets: raster(esriTiles('World_Street_Map'), '© Esri, HERE, Garmin, © OpenStreetMap', 18),
         dark: raster(esriTiles('Canvas/World_Dark_Gray_Base'), '© Esri, HERE, Garmin, © OpenStreetMap', 16),
         darkLabels: raster(esriTiles('Canvas/World_Dark_Gray_Reference'), '', 16),
         topo: raster(['a', 'b', 'c'].map((h) => `https://${h}.tile.opentopomap.org/{z}/{x}/{y}.png`), '© OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA)', 17),
-        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Rilievo: Terrain Tiles su AWS' },
+        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain Tiles (AWS)' },
         area: { type: 'geojson', data: EMPTY }, ghost: { type: 'geojson', data: EMPTY }, done: { type: 'geojson', data: EMPTY }, old: { type: 'geojson', data: EMPTY },
         leg: { type: 'geojson', data: EMPTY }, live: { type: 'geojson', data: EMPTY }, places: { type: 'geojson', data: EMPTY },
       },
@@ -255,8 +260,8 @@
     $('clock').className = long ? 'long' : '';
     $('clock-time').textContent = long ? F.short.format(s.t) + ', ' + F.time.format(s.t) : s.t >= w1 ? '24:00' : F.time.format(s.t);
     const row = findRow(s.t);
-    $('clock-km').textContent = `${kmText(kmAt(s.t))} fatti`;
-    $('clock-what').textContent = row ? (row.seg.type === 'visit' ? row.seg.name || 'Sosta' : MODE[row.seg.mode][0]) : 'Nessun dato';
+    $('clock-km').textContent = tr('{n} fatti', { n: kmText(kmAt(s.t)) });
+    $('clock-what').textContent = row ? (row.seg.type === 'visit' ? row.seg.name || tr('Sosta') : modeName(row.seg.mode)) : tr('Nessun dato');
     $('ribbon').setAttribute('aria-valuenow', Math.round(f * 1000));
     $('ribbon').setAttribute('aria-valuetext', $('clock-time').textContent + ', ' + $('clock-what').textContent);
     if (row !== currentRow) {
@@ -314,7 +319,7 @@
     if (v && !win) return;
     if (v && pos >= 1) pos = 0;
     const was = playing; playing = v;
-    $('play').setAttribute('aria-label', v ? 'Pausa' : 'Riproduci');
+    $('play').setAttribute('aria-label', tr(v ? 'Pausa' : 'Riproduci'));
     $('play-icon').setAttribute('d', v ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
     if (v && !was) { map.stop(); before = performance.now(); requestAnimationFrame(tick); }
   }
@@ -358,6 +363,11 @@
     legs = win ? rows.filter((r) => r.seg.type === 'move').map((r) => ({ start: r.from, from: lower(win.T, r.from), to: Math.min(lower(win.T, r.to), win.T.length - 1) })) : [];
   }
 
+  function showPeriod() {
+    const end = w1 - 1;
+    $('date-text').textContent = period === 'day' ? F.day.format(w0) : period === 'month' ? F.month.format(w0)
+      : period === 'year' ? times.local(w0).getUTCFullYear() : `${F.shortY.format(w0)} – ${F.shortY.format(end)}`;
+  }
   // Cambio di periodo
   function show(ms, travel = 1600) {
     setPlaying(false); closeNamer();
@@ -366,9 +376,7 @@
     win = buildWindow();
     pos = 0; doneKey = ''; oldTo = -1; currentRow = null;
     for (const b of document.querySelectorAll('[data-period]')) b.setAttribute('aria-pressed', b.dataset.period === period);
-    const end = w1 - 1;
-    $('date-text').textContent = period === 'day' ? F.day.format(w0) : period === 'month' ? F.month.format(w0)
-      : period === 'year' ? times.local(w0).getUTCFullYear() : `${F.shortY.format(w0)} – ${F.shortY.format(end)}`;
+    showPeriod();
     const iso = (t) => times.local(times.day(t)).toISOString().slice(0, 10);
     $('date').value = iso(anchor); $('date').min = iso(first); $('date').max = iso(last);
     $('prev').disabled = w0 <= first; $('next').disabled = w1 >= last;
@@ -377,7 +385,7 @@
     map.getSource('ghost').setData({ type: 'FeatureCollection', features: win ? lines(0, win.T.length - 1) : [] });
     if (win) { draw(); fit(travel); } else {
       map.getSource('old').setData(EMPTY); map.getSource('done').setData(EMPTY); map.getSource('live').setData(EMPTY); map.getSource('leg').setData(EMPTY);
-      $('clock-time').textContent = '–'; $('clock-what').textContent = 'Nessun dato'; $('clock-km').textContent = ''; setLight(1);
+      $('clock-time').textContent = '–'; $('clock-what').textContent = tr('Nessun dato'); $('clock-km').textContent = ''; setLight(1);
     }
     drawTracks();
   }
@@ -391,15 +399,15 @@
   function stopItem({ day, row }) {
     if (!row) {
       const li = el('li', 'day'), b = el('button', '', F.day.format(day));
-      b.title = 'Apri questo giorno'; b.onclick = () => openDay(day);
+      b.title = tr('Apri questo giorno'); b.onclick = () => openDay(day);
       li.append(b); return li;
     }
-    const s = row.seg, name = s.type === 'visit' ? s.name || 'Sosta' : MODE[s.mode][0];
+    const s = row.seg, name = s.type === 'visit' ? s.name || tr('Sosta') : modeName(s.mode);
     const li = el('li', s.type), b = el('button'), what = el('span', 'what'), title = el('span', 'name');
     b.style.setProperty('--c', s.type === 'move' ? MODE[s.mode][1] : '#fff');
     if (s.type === 'move') title.append(icon(s.mode));
     title.append(name); title.title = name;
-    what.append(title, el('small', '', (s.type === 'move' ? kmText(row.km) + ', ' : '') + (s.badTime ? 'orario non attendibile' : s.gap ? 'ore senza dati' : durText(row.to - row.from) + (s.inferred && s.type === 'move' ? ' (mezzo stimato)' : ''))));
+    what.append(title, el('small', '', (s.type === 'move' ? kmText(row.km) + ', ' : '') + (s.badTime ? tr('orario non attendibile') : s.gap ? tr('ore senza dati') : durText(row.to - row.from) + (s.inferred && s.type === 'move' ? ` (${tr('mezzo stimato')})` : ''))));
     b.append(el('time', '', F.time.format(row.from)), el('span', 'rail'), what);
     b.onclick = () => {
       setPlaying(false); setFollow(true); seek(posOfTime(row.from + 1), s.type === 'visit' ? 14 : 0);
@@ -408,8 +416,8 @@
     li.append(b);
     if (s.type === 'visit') {
       const edit = el('button', 'edit'); edit.append(icon(8));
-      edit.setAttribute('aria-label', `${s.name ? 'Cambia nome a ' + s.name : 'Dai un nome a questa sosta'}, ${F.time.format(row.from)}`);
-      edit.title = s.name ? 'Cambia nome' : 'Dai un nome';
+      edit.setAttribute('aria-label', `${s.name ? tr('Cambia nome a {nome}', { nome: s.name }) : tr('Dai un nome a questa sosta')}, ${F.time.format(row.from)}`);
+      edit.title = tr(s.name ? 'Cambia nome' : 'Dai un nome');
       edit.onclick = () => { const q = edit.getBoundingClientRect(); openNamer(s, q.right, q.top); };
       li.append(edit);
     }
@@ -446,7 +454,7 @@
         top = new Float64Array(items.length + 1);
         items.forEach((x, i) => { top[i + 1] = top[i] + (x.row ? STOP : DAY_H); });
         spacer.style.height = top[items.length] + 'px';
-        ol.replaceChildren(...(items.length ? [spacer] : [el('li', 'note', 'Nessuno spostamento registrato. Scegli un altro periodo dal grafico in basso.')]));
+        ol.replaceChildren(...(items.length ? [spacer] : [el('li', 'note', tr('Nessuno spostamento registrato. Scegli un altro periodo dal grafico in basso.'))]));
         ol.scrollTop = 0; render();
       },
       current(row) {
@@ -484,14 +492,14 @@
     });
     list.fill(items);
     const stat = (label, value) => { const d = el('div'); d.append(el('dt', '', label), el('dd', '', value)); return d; };
-    $('summary').replaceChildren(...(rows.length ? [stat('Distanza', kmText(km)), stat('In movimento', durText(moving)), stat('Luoghi', String(places.size))] : []));
+    $('summary').replaceChildren(...(rows.length ? [stat(tr('Distanza'), kmText(km)), stat(tr('In movimento'), durText(moving)), stat(tr('Luoghi'), String(places.size))] : []));
     $('legend').replaceChildren(...[...used].sort((a, b) => b[1] - a[1]).map(([m, k]) => {
-      const x = el('span'), i = el('i'); i.style.setProperty('--c', MODE[m][1]); x.append(i, `${MODE[m][0]} ${kmText(k)}`); return x;
-    }), ...(rows.length ? [dotLegend('here', 'Dove sei in quel momento'), dotLegend('stay', 'Sosta: più grande, più lunga')] : []));
+      const x = el('span'), i = el('i'); i.style.setProperty('--c', MODE[m][1]); x.append(i, `${modeName(m)} ${kmText(k)}`); return x;
+    }), ...(rows.length ? [dotLegend('here', tr('Dove sei in quel momento')), dotLegend('stay', tr('Sosta: più grande, più lunga'))] : []));
     map.getSource('places').setData({ type: 'FeatureCollection', features: [...places].map(([key, p]) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
-      properties: { key, hours: p.ms / 36e5, title: p.name || 'Sosta senza nome',
-        detail: p.times === 1 ? `${period === 'day' ? '' : F.short.format(p.start) + ', '}${F.time.format(p.start)}–${F.time.format(p.end)}, ${durText(p.ms)}` : `${p.times} soste, ${durText(p.ms)} in tutto`, label: [p.name, period === 'day' && p.times === 1 ? `${F.time.format(p.start)}–${F.time.format(p.end)}` : durText(p.ms)].filter(Boolean).join('\n') },
+      properties: { key, hours: p.ms / 36e5, title: p.name || tr('Sosta senza nome'),
+        detail: p.times === 1 ? `${period === 'day' ? '' : F.short.format(p.start) + ', '}${F.time.format(p.start)}–${F.time.format(p.end)}, ${durText(p.ms)}` : tr('{n} soste, {t} in tutto', { n: p.times, t: durText(p.ms) }), label: [p.name, period === 'day' && p.times === 1 ? `${F.time.format(p.start)}–${F.time.format(p.end)}` : durText(p.ms)].filter(Boolean).join('\n') },
     })) });
   }
 
@@ -640,10 +648,10 @@
     try {
       if (keep) { await saveCopy(d); await saveNames(); } else await deleteCopy();
       $('forget').hidden = !keep;
-      if (keep) notice('Spostamenti salvati in questo browser.');
+      if (keep) notice(tr('Spostamenti salvati in questo browser.'));
     } catch (e) {
       console.error(e);
-      if (keep) notice('Non riesco a salvare in questo browser: alla prossima apertura dovrai scegliere di nuovo il file.');
+      if (keep) notice(tr('Non riesco a salvare in questo browser: alla prossima apertura dovrai scegliere di nuovo il file.'));
     }
   }
   async function restoreCopy() {
@@ -653,7 +661,7 @@
       if (!copy || data) return;
       names = saved || [];
       $('forget').hidden = false; $('remember').checked = true;
-      if (copy.format !== DB_FORMAT) { $('message').textContent = 'La copia salvata è di una versione precedente: apri di nuovo il file per aggiornarla.'; return; }
+      if (copy.format !== DB_FORMAT) { $('message').textContent = tr('La copia salvata è di una versione precedente: apri di nuovo il file per aggiornarla.'); return; }
       await start(copy.data, false);
     } catch (e) { console.error(e); }
   }
@@ -670,22 +678,23 @@
   }
   async function open(files) {
     files = [...files].filter((f) => /\.json$/i.test(f.name));
-    if (!files.length) return fail('Serve un file .json. Se hai uno zip di Takeout, estrailo prima.');
+    if (!files.length) return fail(tr('Serve un file .json. Se hai uno zip di Takeout, estrailo prima.'));
     const add = data && !isDemo ? await askAdd() : false;
     if (add === null) return;
-    say('Lettura in corso…');
+    say(tr('Lettura in corso…'));
     try {
       const old = add ? { t: data.t, lng: data.lng, lat: data.lat, segs: data.segs, zones: data.zones } : null;
       const d = await parseInWorker(files, old);
-      if (!d.t.length) return fail(d.bad.length ? `Non riesco a leggere ${d.bad.join(', ')}: il file non è un JSON valido oppure supera i 500 MB. Se è troppo grande, esporta gli spostamenti dal telefono: quel file è molto più piccolo.` : 'In questi file non ci sono spostamenti. Cerca Timeline.json, location-history.json o Records.json.');
+      if (!d.t.length) return fail(d.bad.length ? tr('Non riesco a leggere {file}: il file non è un JSON valido oppure supera i 500 MB. Se è troppo grande, esporta gli spostamenti dal telefono: quel file è molto più piccolo.', { file: d.bad.join(', ') }) : tr('In questi file non ci sono spostamenti. Cerca Timeline.json, location-history.json o Records.json.'));
       await start(d, false);
       await syncCopy(d);
-      const news = add ? [`Ora hai dati dal ${F.shortY.format(first)} al ${F.shortY.format(last)}.`] : [];
-      if (d.bad.length) news.push(`Non riesco a leggere ${d.bad.join(', ')}: ho aperto gli altri file.`);
-      if (d.discarded) news.push(`${d.discarded === 1 ? 'Scartato 1 spostamento impossibile' : `Scartati ${d.discarded} spostamenti impossibili`}, oltre 1200 km/h: errori di posizione del telefono.`);
-      if (news.length) notice(news.join(' ') + ($('forget').hidden ? '' : ' Dati salvati in questo browser.'));
-    } catch (e) { console.error(e); fail('La lettura non è riuscita. Prova con un file alla volta.'); }
+      const news = add ? [tr('Ora hai dati dal {a} al {b}.', { a: F.shortY.format(first), b: F.shortY.format(last) })] : [];
+      if (d.bad.length) news.push(tr('Non riesco a leggere {file}: ho aperto gli altri file.', { file: d.bad.join(', ') }));
+      if (d.discarded) news.push(d.discarded === 1 ? tr('Scartato 1 spostamento impossibile, oltre 1200 km/h: errori di posizione del telefono.') : tr('Scartati {n} spostamenti impossibili, oltre 1200 km/h: errori di posizione del telefono.', { n: d.discarded }));
+      if (news.length) notice(news.join(' ') + ($('forget').hidden ? '' : ' ' + tr('Dati salvati in questo browser.')));
+    } catch (e) { console.error(e); fail(tr('La lettura non è riuscita. Prova con un file alla volta.')); }
   }
+  const setTitle = () => { document.title = tr(isDemo ? 'Viaggio di esempio' : 'I miei spostamenti'); };
   async function start(d, demo) {
     await mapReady;
     $('notice').hidden = true;
@@ -695,7 +704,7 @@
     closeSearch(); $('search-text').value = '';
     data = d; times = createTimes(d.zones); isDemo = demo; applyNames(); first = d.t[0]; last = d.t[d.t.length - 1];
     $('message').textContent = ''; $('start').hidden = true; $('ui').hidden = false;
-    document.title = demo ? 'Viaggio di esempio' : 'I miei spostamenti';
+    setTitle();
     period = 'day';
     show(demo ? first : last - 1, dive);
   }
@@ -703,7 +712,7 @@
   // Comandi
   $('forget').onclick = async () => {
     try { await deleteCopy(); location.reload(); }
-    catch (e) { console.error(e); notice('Cancellazione non riuscita. Puoi eliminarli dalle impostazioni del browser, tra i dati dei siti.'); }
+    catch (e) { console.error(e); notice(tr('Cancellazione non riuscita. Puoi eliminarli dalle impostazioni del browser, tra i dati dei siti.')); }
   };
   const pick = () => { $('file').value = ''; $('file').click(); };
   document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = pick; });
@@ -725,7 +734,7 @@
   $('date').onblur = () => { if (typing) goToDate(); };
   $('date').onclick = (e) => { try { e.target.showPicker(); } catch { } };
   $('play').onclick = () => setPlaying(!playing);
-  const setSpeed = (v) => { speed = 2 ** v; $('speed').value = v; const x = `${speed.toLocaleString('it-IT', { maximumFractionDigits: 2 })}×`; $('speed-text').textContent = x; $('speed').setAttribute('aria-valuetext', x); };
+  const setSpeed = (v) => { speed = 2 ** v; $('speed').value = v; const x = `${speed.toLocaleString(lang.locale, { maximumFractionDigits: 2 })}×`; $('speed-text').textContent = x; $('speed').setAttribute('aria-valuetext', x); };
   $('speed').oninput = (e) => setSpeed(+e.target.value);
   $('speed').ondblclick = () => setSpeed(0);
   $('follow').onclick = () => { setFollow(!follow); if (!playing) follow ? seek(pos) : fit(1600); };
@@ -733,7 +742,7 @@
   $('collapse').onclick = () => {
     const wide = $('ui').classList.toggle('wide');
     $('collapse').setAttribute('aria-expanded', !wide);
-    $('collapse').setAttribute('aria-label', wide ? 'Mostra le tappe' : 'Nascondi le tappe');
+    $('collapse').setAttribute('aria-label', tr(wide ? 'Mostra le tappe' : 'Nascondi le tappe'));
     map.easeTo({ padding: padding(), freezeElevation: true, duration: calm || playing ? 0 : 300 });
   };
 
@@ -793,7 +802,7 @@
       if (s.type !== 'visit' || (only && !samePlace(s, only))) continue;
       if (s.googleName === undefined) s.googleName = s.name;
       const mine = names.find((n) => samePlace(n, s));
-      s.name = mine ? mine.name : s.googleName;
+      s.name = mine ? mine.name : /^(Casa|Lavoro)$/.test(s.googleName) ? tr(s.googleName) : s.googleName;
     }
   }
   let naming = null, namerBack = null;
@@ -803,8 +812,8 @@
     const count = data.segs.filter((s) => s.type === 'visit' && samePlace(s, seg)).length, box = $('namer');
     $('namer-input').value = seg.name;
     $('namer-reset').hidden = !names.some((n) => samePlace(n, seg));
-    $('namer-note').textContent = (count > 1 ? `Vale per tutte le ${count.toLocaleString('it-IT')} soste in questo posto. ` : '') +
-      ($('forget').hidden ? 'Il nome resta finché non ricarichi la pagina: per conservarlo, apri il file con "Ricorda su questo computer".' : 'Il nome viene salvato in questo browser.');
+    $('namer-note').textContent = (count > 1 ? tr('Vale per tutte le {n} soste in questo posto.', { n: count.toLocaleString(lang.locale) }) + ' ' : '') +
+      ($('forget').hidden ? tr('Il nome resta finché non ricarichi la pagina: per conservarlo, apri il file con "Ricorda su questo computer".') : tr('Il nome viene salvato in questo browser.'));
     box.hidden = false;
     box.style.left = clamp(x + 10, 10, innerWidth - box.offsetWidth - 10) + 'px';
     box.style.top = clamp(y - 20, 10, innerHeight - box.offsetHeight - 10) + 'px';
@@ -823,7 +832,7 @@
     const ol = $('stops'), y = ol.scrollTop;
     buildRows(); currentRow = null; draw(); drawTracks(); ol.scrollTop = y;
     if ($('forget').hidden || isDemo) return;
-    try { await saveNames(); } catch (e) { console.error(e); notice('Nome cambiato, ma non riesco a salvarlo in questo browser.'); }
+    try { await saveNames(); } catch (e) { console.error(e); notice(tr('Nome cambiato, ma non riesco a salvarlo in questo browser.')); }
   }
   $('namer').onsubmit = (e) => { e.preventDefault(); rename($('namer-input').value.trim()); };
   $('namer-reset').onclick = () => rename('');
@@ -831,16 +840,16 @@
   $('namer').onkeydown = (e) => { if (e.key === 'Escape') closeNamer(); };
   addEventListener('pointerdown', (e) => { if (!$('namer').contains(e.target)) closeNamer(); }, true);
 
-  const rowText = (row) => (row.seg.type === 'visit' ? [row.seg.name || 'Sosta senza nome', `${F.time.format(row.from)}–${F.time.format(row.to)}, ${durText(row.to - row.from)}`]
-    : [MODE[row.seg.mode][0], `${F.time.format(row.from)}–${F.time.format(row.to)}, ${kmText(row.km)}${row.seg.badTime ? ', orario non attendibile' : ''}`]);
+  const rowText = (row) => (row.seg.type === 'visit' ? [row.seg.name || tr('Sosta senza nome'), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${durText(row.to - row.from)}`]
+    : [modeName(row.seg.mode), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${kmText(row.km)}${row.seg.badTime ? ', ' + tr('orario non attendibile') : ''}`]);
   function mapTip(e) {
     if (!data || !win || !$('namer').hidden) return hideTip();
     const { x, y } = e.point, hit = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ['places', 'dot'] });
     const f = hit.find((q) => q.layer.id === 'places') || hit[0];
     map.getCanvas().style.cursor = f && f.layer.id === 'places' ? 'pointer' : '';
     if (!f) return hideTip();
-    if (f.layer.id === 'places') showTip(e.originalEvent.clientX, e.originalEvent.clientY, f.properties.title, `${f.properties.detail}. Fai clic per ${places.get(f.properties.key)?.name ? 'cambiare nome' : 'dargli un nome'}`);
-    else showTip(e.originalEvent.clientX, e.originalEvent.clientY, 'Dove sei in quel momento', `${$('clock-time').textContent}, ${$('clock-what').textContent.toLowerCase()}`);
+    if (f.layer.id === 'places') showTip(e.originalEvent.clientX, e.originalEvent.clientY, f.properties.title, `${f.properties.detail}. ${tr(places.get(f.properties.key)?.name ? 'Fai clic per cambiare nome' : 'Fai clic per dargli un nome')}`);
+    else showTip(e.originalEvent.clientX, e.originalEvent.clientY, tr('Dove sei in quel momento'), `${$('clock-time').textContent}, ${$('clock-what').textContent.toLowerCase()}`);
   }
   mapReady.then(() => { map.on('mousemove', mapTip); map.on('click', (e) => {
       if (!data || !win) return;
@@ -851,12 +860,12 @@
   $('ribbon').addEventListener('pointermove', (e) => {
     if (!win) return;
     const box = $('ribbon').getBoundingClientRect(), t = w0 + (w1 - w0) * clamp((e.clientX - box.left) / box.width, 0, 1), row = findRow(t);
-    const [title, detail] = row ? rowText(row) : ['Nessun dato', F.time.format(t)];
+    const [title, detail] = row ? rowText(row) : [tr('Nessun dato'), F.time.format(t)];
     showTip(e.clientX, box.top, title, period === 'day' ? detail : `${F.short.format(t)}, ${detail}`);
   });
   $('overview').addEventListener('pointermove', (e) => {
     const box = $('overview').getBoundingClientRect(), o = overviewAt(e.clientX - box.left);
-    if (o) showTip(e.clientX, box.top, F.shortY.format(o.a) + (o.b > o.a ? ` – ${F.shortY.format(o.b)}` : ''), o.km ? kmText(o.km) : 'Nessuno spostamento');
+    if (o) showTip(e.clientX, box.top, F.shortY.format(o.a) + (o.b > o.a ? ` – ${F.shortY.format(o.b)}` : ''), o.km ? kmText(o.km) : tr('Nessuno spostamento'));
   });
   for (const id of ['ribbon', 'overview']) $(id).addEventListener('pointerleave', hideTip);
 
@@ -875,19 +884,20 @@
     openDay(at); setFollow(true); seek(posOfTime(at + 1), 13);
   }
   function showFound(title, days, others = []) {
-    const stays = days.filter((d) => d.stay).length, passes = days.length - stays, count = (n, one, many) => (n === 1 ? one : `${n.toLocaleString('it-IT')} ${many}`);
-    const summary = !days.length ? 'Nei tuoi dati non risulta. Se ci sei passato senza fermarti, Google potrebbe non averlo registrato.'
-      : [stays && `Ci sei stato ${count(stays, 'un giorno', 'giorni')}`, passes && `${stays ? 'di passaggio' : 'Ci sei passato'} ${count(passes, 'una volta', 'giorni')}`].filter(Boolean).join(', ') + '.';
+    const stays = days.filter((d) => d.stay).length, passes = days.length - stays, count = (n, one, many) => (n === 1 ? tr(one) : tr(many, { n: n.toLocaleString(lang.locale) }));
+    const summary = !days.length ? tr('Nei tuoi dati non risulta. Se ci sei passato senza fermarti, Google potrebbe non averlo registrato.')
+      : [stays && count(stays, 'Ci sei stato un giorno', 'Ci sei stato {n} giorni'),
+        passes && (stays ? count(passes, 'di passaggio una volta', 'di passaggio {n} giorni') : count(passes, 'Ci sei passato una volta', 'Ci sei passato {n} giorni'))].filter(Boolean).join(', ') + '.';
     const list = el('ol');
     for (const d of days.slice(0, 200)) {
       const li = el('li'), b = el('button', '', F.day.format(d.day));
-      b.append(el('small', '', d.stay ? `Sosta, ${durText(d.stay)}` : `Di passaggio, alle ${F.time.format(d.at)}`));
+      b.append(el('small', '', d.stay ? tr('Sosta, {t}', { t: durText(d.stay) }) : tr('Di passaggio, alle {t}', { t: F.time.format(d.at) })));
       b.type = 'button'; b.onclick = () => goThere(d.at); li.append(b); list.append(li);
     }
     found.replaceChildren(el('strong', '', title), el('p', '', summary), list);
-    if (days.length > 200) found.append(el('p', '', 'Sono mostrati i 200 giorni più recenti.'));
+    if (days.length > 200) found.append(el('p', '', tr('Sono mostrati i 200 giorni più recenti.')));
     if (others.length) {
-      found.append(el('p', 'others', 'Intendevi un altro posto?'));
+      found.append(el('p', 'others', tr('Intendevi un altro posto?')));
       for (const o of others) { const b = el('button', 'other', o.label); b.type = 'button'; b.onclick = o.pick; found.append(b); }
     }
     found.hidden = false; found.scrollTop = 0;
@@ -909,7 +919,7 @@
       const b = el('button', 'other', name); b.type = 'button';
       b.onclick = () => { map.getSource('area').setData(EMPTY); showFound(name, finder.daysAt(data, null, (s) => s.name === name)); };
       return b;
-    }), el('p', '', 'Premi Invio per cercare nel mondo. OpenStreetMap riceve solo il testo che scrivi, non i tuoi spostamenti.'));
+    }), el('p', '', tr('Premi Invio per cercare nel mondo. OpenStreetMap riceve solo il testo che scrivi, non i tuoi spostamenti.')));
     found.hidden = false;
   };
   $('search').onsubmit = async (e) => {
@@ -918,9 +928,9 @@
     if (!q || !data) return;
     if (searchJob) searchJob.abort();
     const job = searchJob = new AbortController(), late = setTimeout(() => job.abort('tempo'), 12000);
-    found.replaceChildren(el('p', '', 'Cerco…')); found.hidden = false;
+    found.replaceChildren(el('p', '', tr('Cerco…'))); found.hidden = false;
     try {
-      const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, 'accept-language': 'it', polygon_geojson: 1, polygon_threshold: .001 });
+      const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, 'accept-language': lang.code, polygon_geojson: 1, polygon_threshold: .001 });
       const answer = await fetch(url, { signal: job.signal, credentials: 'omit' });
       if (!answer.ok) throw new Error('Risposta ' + answer.status);
       const places = (await answer.json()).map((p) => {
@@ -928,12 +938,12 @@
         return { label: String(p.display_name), lng: +p.lon, lat: +p.lat, box: [w, s, e2, n], shape: p.geojson || null };
       }).filter((p) => [p.lng, p.lat, ...p.box].every(Number.isFinite));
       if (job.signal.aborted) return;
-      if (places.length) pickPlace(places, 0); else found.replaceChildren(el('p', '', `Non trovo «${q}». Prova ad aggiungere la città.`));
-      found.append(el('p', 'credit', 'Ricerca: © OpenStreetMap contributors'));
+      if (places.length) pickPlace(places, 0); else found.replaceChildren(el('p', '', tr('Non trovo «{q}». Prova ad aggiungere la città.', { q })));
+      found.append(el('p', 'credit', tr('Ricerca: © OpenStreetMap contributors')));
     } catch (err) {
       if (job.signal.aborted && job.signal.reason !== 'tempo') return;
       console.warn(err);
-      found.replaceChildren(el('p', '', 'La ricerca non risponde. Controlla la connessione e riprova tra poco.'));
+      found.replaceChildren(el('p', '', tr('La ricerca non risponde. Controlla la connessione e riprova tra poco.')));
     } finally { clearTimeout(late); }
   };
   $('map').addEventListener('pointerdown', () => { found.hidden = true; });
@@ -972,13 +982,13 @@
   $('video-seconds').max = LENGTHS.length - 1;
   function videoLength() {
     const input = $('video-seconds'), n = LENGTHS[input.value], pace = n / videoDays;
-    const text = n < 60 ? `${n} secondi` : n === 60 ? '1 minuto' : n === 90 ? '1 minuto e mezzo' : `${n / 60} minuti`;
+    const text = n < 60 ? tr('{n} secondi', { n }) : n === 60 ? tr('1 minuto') : n === 90 ? tr('1 minuto e mezzo') : tr('{n} minuti', { n: n / 60 });
     input.dataset.seconds = n;
     input.setAttribute('aria-valuetext', text);
     $('video-length').querySelector('output').textContent = text;
     $('video-length').querySelector('p').textContent = (videoDays < 2 ? '' :
-      pace >= 1 ? `Circa ${pace.toLocaleString('it-IT', { maximumFractionDigits: 1 })} secondi per ogni giorno con spostamenti. ` : `Circa ${Math.round(1 / pace)} giorni con spostamenti al secondo. `) +
-      (n >= 180 ? 'Un video lungo richiede parecchi minuti per essere creato.' : '');
+      pace >= 1 ? tr('Circa {n} secondi per ogni giorno con spostamenti.', { n: pace.toLocaleString(lang.locale, { maximumFractionDigits: 1 }) }) + ' ' : tr('Circa {n} giorni con spostamenti al secondo.', { n: Math.round(1 / pace) }) + ' ') +
+      (n >= 180 ? tr('Un video lungo richiede parecchi minuti per essere creato.') : '');
   }
   $('video-seconds').oninput = videoLength;
   let videoJob = null, videoUrl = '';
@@ -991,10 +1001,10 @@
     $('video').close();
   }
   $('video-open').onclick = () => {
-    if (!win) return notice('In questo periodo non ci sono spostamenti da mettere in un video.');
-    if (!maker.supported) return notice('Questo browser non sa creare video. Prova con Chrome o Edge aggiornati.');
+    if (!win) return notice(tr('In questo periodo non ci sono spostamenti da mettere in un video.'));
+    if (!maker.supported) return notice(tr('Questo browser non sa creare video. Prova con Chrome o Edge aggiornati.'));
     closeSearch(); setPlaying(false); videoStep('video-form');
-    $('video-what').textContent = `Periodo scelto: ${$('date-text').textContent}`;
+    $('video-what').textContent = tr('Periodo scelto: {p}', { p: $('date-text').textContent });
     videoDays = new Set(rows.filter((r) => r.seg.type === 'move').map((r) => Math.floor(times.local(r.from) / DAY))).size || 1;
     const wanted = videoDays < 2 ? 30 : videoDays * 1.5, k = LENGTHS.findIndex((n) => n >= Math.max(30, wanted));
     $('video-seconds').value = k < 0 ? LENGTHS.length - 1 : k;
@@ -1008,23 +1018,43 @@
     if (videoJob) return;
     const f = new FormData(e.target), job = videoJob = new AbortController(), bar = $('video-work').querySelector('progress'), began = performance.now();
     const title = document.title;
-    videoStep('video-work'); bar.value = 0; $('video-status').textContent = 'Preparo le immagini…';
+    videoStep('video-work'); bar.value = 0; $('video-status').textContent = tr('Preparo le immagini…');
     try {
       const blob = await maker.make({ format: f.get('format'), seconds: +$('video-seconds').dataset.seconds, names: f.has('names') }, $('video-work').querySelector('canvas'), (x) => {
         bar.value = x;
         const left = (performance.now() - began) / x * (1 - x) / 6e4;
-        $('video-status').textContent = `${Math.round(x * 100)}%${x > .05 ? `, ${left < 1 ? 'meno di un minuto' : `circa ${Math.ceil(left)} min`} alla fine` : ''}. Puoi guardare altre schede, basta non chiudere questa.`;
+        $('video-status').textContent = `${Math.round(x * 100)}%${x > .05 ? ', ' + (left < 1 ? tr('meno di un minuto alla fine') : tr('circa {n} min alla fine', { n: Math.ceil(left) })) : ''}. ${tr('Puoi guardare altre schede, basta non chiudere questa.')}`;
         document.title = `${Math.round(x * 100)}% video`;
       }, job.signal);
       if (!blob) return;
       videoUrl = URL.createObjectURL(blob);
       $('video-done').querySelector('video').src = videoUrl;
-      Object.assign($('video-save'), { href: videoUrl, download: `spostamenti-${times.local(w0).toISOString().slice(0, 10)}.mp4` });
+      Object.assign($('video-save'), { href: videoUrl, download: `${tr('spostamenti')}-${times.local(w0).toISOString().slice(0, 10)}.mp4` });
       videoStep('video-done');
     } catch (err) {
       console.error(err);
-      if (!job.signal.aborted) { closeVideo(); notice('Il video non è riuscito. Prova con una durata più breve, o con Chrome o Edge aggiornati.'); }
+      if (!job.signal.aborted) { closeVideo(); notice(tr('Il video non è riuscito. Prova con una durata più breve, o con Chrome o Edge aggiornati.')); }
     } finally { videoJob = null; document.title = title; }
+  };
+  // Cambio di lingua: si riscrive tutto senza spostare la mappa
+  function nameMapButtons() {
+    for (const [cls, text] of [['zoom-in', 'Ingrandisci'], ['zoom-out', 'Rimpicciolisci'], ['compass', 'Trascina per ruotare, clic per tornare a nord'], ['attrib-button', 'Fonti delle mappe']]) {
+      const b = document.querySelector('.maplibregl-ctrl-' + cls);
+      if (b) { b.title = tr(text); b.setAttribute('aria-label', tr(text)); }
+    }
+  }
+  nameMapButtons();
+  lang.changed = () => {
+    nameMapButtons(); setSpeed(+$('speed').value); $('message').textContent = ''; $('notice').hidden = true;
+    $('play').setAttribute('aria-label', tr(playing ? 'Pausa' : 'Riproduci'));
+    $('collapse').setAttribute('aria-label', tr($('ui').classList.contains('wide') ? 'Mostra le tappe' : 'Nascondi le tappe'));
+    if (!data) return;
+    closeNamer(); closeSearch(); $('search-text').value = '';
+    setTitle(); applyNames(); showPeriod();
+    const ol = $('stops'), y = ol.scrollTop;
+    buildRows(); currentRow = null;
+    if (win) draw(); else $('clock-what').textContent = tr('Nessun dato');
+    drawTracks(); ol.scrollTop = y;
   };
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data && !videoJob) { map.setPadding(padding()); drawTracks(); } }, 120); });
   document.fonts.ready.then(drawTracks);

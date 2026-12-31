@@ -25,6 +25,8 @@ I tuoi spostamenti di Google, rivisti su un mappamondo 3D
 
 Google sa dove sei stato negli ultimi anni, ma guardarlo da Maps è scomodo. Questa pagina prende il file degli spostamenti e te li fa rivedere su un mappamondo 3D, con la linea del tempo da far scorrere.
 
+È in italiano e in inglese: segue la lingua del browser, e la cambi con le bandiere in alto.
+
 ## Come si usa
 
 1. Apri [cloudio69.github.io/gt-tool](https://cloudio69.github.io/gt-tool/) con Chrome o Edge.
@@ -80,6 +82,7 @@ JavaScript semplice, senza compilazione.
     index.html      la pagina
     css/style.css   l'aspetto
     js/app.js       mappa, linea del tempo, comandi
+    js/lang.js      traduzione inglese
     js/parser.js    legge i file di Google
     js/times.js     fusi orari
     js/search.js    ricerca dei posti
