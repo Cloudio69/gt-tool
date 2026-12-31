@@ -3,7 +3,7 @@ function createTimelineParser() {
   // Mezzi: 0 ignoto, 1 piedi, 2 bici, 3 auto, 4 bus, 5 treno, 6 aereo, 7 barca
   const BREAK = 255; // nessun dato
   const DAY = 864e5;
-  const MAX_KMH = 1200;
+  const MAX_KMH = 1100; // aereo di linea, circa 900, più 200 di margine
 
   function modeOf(type) {
     const s = String(type || '').toUpperCase();
@@ -203,15 +203,17 @@ function createTimelineParser() {
     const pathKm = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += d(i, i + 1); return s; };
 
     let discarded = jumps.length;
+    const holes = []; // tratti scartati: niente km e niente linea
+    const discard = (start, end) => {
+      if (!jumps.concat(holes).some(([x, y]) => start < y && end > x)) discarded++;
+      holes.push([start, end]);
+    };
     segs = segs.filter((s) => {
       const h = (s.end - s.start) / 36e5;
       if (s.type !== 'move' || !n) return true;
       const a = Math.min(at(s.start), n - 1), b = Math.min(at(s.end), n - 1), real = pathKm(a, b);
       if ((s.km == null ? real : s.km) / h <= MAX_KMH && real / h <= MAX_KMH) return true;
-      if (real / h > MAX_KMH) { // spostamento vero, sbagliato l'orario
-        s.mode = 6; s.badTime = true; s.km = d(a, b);
-        return true;
-      }
+      if (real / h > MAX_KMH) { discard(s.start, s.end); return false; }
       if (!jumps.some(([x, y]) => s.start < y && s.end > x)) discarded++;
       s.km = real;
       if (s.mode === 6) s.mode = 0;
@@ -230,7 +232,8 @@ function createTimelineParser() {
         const km = pathKm(from, i), h = (t[i] - t[from]) / 36e5;
         if (i > from && km > 0.2) {
           const v = km / Math.max(h, 1e-3);
-          found.push({ type: 'move', start: t[from], end: t[i], mode: v < 8 ? 1 : v < 150 ? 3 : v < 300 ? 5 : 6, km, inferred: true, badTime: v > MAX_KMH });
+          if (v > MAX_KMH) discard(t[from], t[i]);
+          else found.push({ type: 'move', start: t[from], end: t[i], mode: v < 8 ? 1 : v < 150 ? 3 : v < 300 ? 5 : 6, km, inferred: true });
         }
         if (hole && d(i, i + 1) > 0.2) found.push({ type: 'move', start: t[i], end: t[i + 1], mode: 0, km: d(i, i + 1), inferred: true, gap: true });
         from = i + 1;
@@ -280,14 +283,16 @@ function createTimelineParser() {
       merged.push(s);
     }
 
-    let k = 0;
+    holes.sort((a, b) => a[0] - b[0]);
+    let k = 0, q = 0;
     for (let i = 0; i < n - 1; i++) {
       const mid = (t[i] + t[i + 1]) / 2;
       while (k < merged.length && merged[k].end < mid) k++;
-      const s = merged[k];
+      while (q < holes.length && holes[q][1] < mid) q++;
+      const s = merged[k], hole = q < holes.length && holes[q][0] <= mid;
       const inside = s && s.start <= mid;
       if (inside) mode[i] = s.type === 'move' ? s.mode : 0;
-      else mode[i] = t[i + 1] - t[i] > DAY ? BREAK : 0;
+      else mode[i] = hole || t[i + 1] - t[i] > DAY ? BREAK : 0;
     }
     const zones = [];
     for (const z of raw.zones.sort((a, b) => a[0] - b[0])) {

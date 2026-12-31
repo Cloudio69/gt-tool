@@ -9,10 +9,23 @@ const read = (...s) => parser.parse([{ semanticSegments: s }]);
 const total = (d) => d.segs.reduce((n, s) => n + (s.type === 'move' ? s.km : 0), 0);
 const gps = (m, p) => ({ latitudeE7: p[0] * 1e7, longitudeE7: p[1] * 1e7, timestampMs: String(T + m * MIN) });
 
-test('volo vero con orario sbagliato: resta, segnalato', () => {
+test('viaggio impossibile che non torna indietro: scartato, le soste restano', () => {
   const d = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, NY, 'IN_PASSENGER_VEHICLE', 6900000), visit(79, 600, NY, 'b'), visit(600, 3000, NY, 'b'));
-  const m = d.segs.find((s) => s.type === 'move');
-  assert.equal(m.badTime, true); assert.equal(m.mode, 6); assert.ok(Math.abs(m.km - 6890) < 60); assert.equal(d.discarded, 0);
+  assert.equal(total(d), 0); assert.equal(d.discarded, 1); assert.deepEqual(d.segs.map((s) => s.placeId), ['a', 'b']);
+  assert.ok(d.mode.includes(parser.BREAK));
+});
+test('il limite è 1100 km/h: a 1050 resta, a 1150 no', () => {
+  const fly = (kmh) => { const m = 6890 / kmh * 60; return read(visit(0, 60, ROMA, 'a'), move(60, 60 + m, ROMA, NY, 'FLYING', 6890000), visit(60 + m, 3000, NY, 'b')); };
+  assert.ok(total(fly(1050)) > 6800); assert.equal(fly(1050).discarded, 0);
+  assert.equal(total(fly(1150)), 0); assert.equal(fly(1150).discarded, 1);
+});
+test('punti senza viaggio di Google, a velocità impossibile: scartati', () => {
+  const d = parser.parse([{ locations: [gps(0, ROMA), gps(20, ROMA), gps(39, NY), gps(60, NY)] }]);
+  assert.equal(total(d), 0); assert.equal(d.discarded, 1);
+});
+test('riaprendo e unendo i dati, lo scartato non torna', () => {
+  const one = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, NY, 'FLYING', 6900000), visit(79, 600, NY, 'b'));
+  assert.equal(total(parser.parse([{ semanticSegments: [visit(700, 800, NY, 'c')] }], one)), 0);
 });
 test('km dichiarati assurdi restando in zona: scartati', () => {
   const d = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, ROMA, 'FLYING', 5000000), visit(79, 600, ROMA, 'a'));
@@ -20,7 +33,7 @@ test('km dichiarati assurdi restando in zona: scartati', () => {
 });
 test('km dichiarati assurdi ma spostamento breve vero: km ricalcolati', () => {
   const d = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, ROMA2, 'IN_PASSENGER_VEHICLE', 5000000), visit(79, 600, ROMA2, 'b'));
-  assert.ok(total(d) > 4 && total(d) < 7); assert.equal(d.discarded, 1); assert.ok(!d.segs.some((s) => s.badTime));
+  assert.ok(total(d) > 4 && total(d) < 7); assert.equal(d.discarded, 1);
 });
 test('sosta fantasma dall\'altra parte del mondo: tolta con andata e ritorno', () => {
   const d = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, NY, 'FLYING', 6900000), visit(79, 100, NY, 'x'), move(100, 110, NY, ROMA, 'FLYING', 6900000), visit(110, 600, ROMA, 'a'));
@@ -33,13 +46,13 @@ test('errore GPS di più punti, anche con lo stesso file aperto due volte', () =
     assert.ok(total(d) < 14, `km ${total(d)}`); assert.equal(d.discarded, 1);
   }
 });
-test('andata e ritorno veri in giorni diversi, con orari sbagliati: restano', () => {
+test('andata e ritorno veri in giorni diversi, con orari impossibili: scartati, le soste restano', () => {
   const d = read(visit(0, 60, ROMA, 'a'), move(60, 79, ROMA, NY, 'FLYING', 6900000), visit(79, 5000, NY, 'b'), move(5000, 5019, NY, ROMA, 'FLYING', 6900000), visit(5019, 6000, ROMA, 'a'));
-  assert.equal(d.segs.filter((s) => s.badTime).length, 2); assert.equal(d.discarded, 0);
+  assert.equal(total(d), 0); assert.equal(d.discarded, 2); assert.deepEqual(d.segs.map((s) => s.placeId), ['a', 'b', 'a']);
 });
-test('viaggio di esempio: nessuno scarto, volo normale non segnalato', () => {
+test('viaggio di esempio: nessuno scarto, volo normale tenuto', () => {
   const d = parser.parse([demo]);
-  assert.equal(d.discarded, 0); assert.equal(d.segs.length, 34); assert.ok(!d.segs.some((s) => s.badTime)); assert.ok(Math.abs(total(d) - 1277) < 1);
+  assert.equal(d.discarded, 0); assert.equal(d.segs.length, 34); assert.ok(Math.abs(total(d) - 1277) < 1);
 });
 test('file vuoti o estranei: nessun errore', () => assert.equal(parser.parse([{}, null, []]).t.length, 0));
 

@@ -55,7 +55,7 @@ Poi passa il JSON sul computer. Vanno bene anche i vecchi file di Google Takeout
 - cambiare mappa: satellite, stradale, topografica o scura, con o senza rilievo
 - farne un video MP4, orizzontale o verticale, fino a 10 minuti. Lo crea il tuo computer, e intanto puoi guardare altre schede
 
-Ogni tanto Google si inventa spostamenti da 5000 km in 19 minuti. Quelli oltre i 1200 km/h vengono scartati, oppure segnati con "orario non attendibile" se il viaggio c'è stato davvero.
+Ogni tanto Google si inventa spostamenti da 5000 km in 19 minuti. Quelli oltre i 1100 km/h (un aereo di linea fa circa 900, più un po' di margine) vengono scartati.
 
 ## I tuoi dati
 

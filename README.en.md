@@ -55,7 +55,7 @@ Then copy the JSON to your computer. Old Google Takeout files work too, even sev
 - switches between satellite, street, topographic and dark maps, with or without terrain
 - makes an MP4 video, landscape or portrait, up to 10 minutes long. Your own computer does the work, and you can look at other tabs in the meantime
 
-Every now and then Google makes up trips like 5000 km in 19 minutes. Anything above 1200 km/h is dropped, or marked as having an unreliable time if you really did make the trip.
+Every now and then Google makes up trips like 5000 km in 19 minutes. Anything above 1100 km/h (an airliner does about 900, plus some margin) is dropped.
 
 ## Your data
 

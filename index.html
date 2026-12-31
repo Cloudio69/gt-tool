@@ -48,9 +48,16 @@
       <button id="next" class="icon" aria-label="Periodo successivo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <dl id="summary"></dl>
-    <div id="legend"></div>
-    <button id="recap-open">Riassunto e tappe più visitate</button>
+    <div class="panel-actions">
+      <button id="recap-open" class="primary" title="Riassunto e tappe più visitate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Riassunto</button>
+      <button id="legend-open" aria-expanded="false" aria-controls="legend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6v.01M5 12v.01M5 18v.01M10 6h10M10 12h10M10 18h10"/></svg>Legenda</button>
+    </div>
     <ol id="stops"></ol>
+  </section>
+
+  <section id="legend" aria-labelledby="legend-title" hidden>
+    <div class="legend-head"><h2 id="legend-title">Legenda</h2><button type="button" id="legend-close" class="icon" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="legend-body"></div>
   </section>
 
   <button id="collapse" aria-expanded="true" aria-controls="panel" aria-label="Nascondi le tappe"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>

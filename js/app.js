@@ -358,7 +358,7 @@
   }
 
   // Sui telefoni il pannello copre la mappa
-  function hidePanel() { $('panel').classList.remove('open'); $('toggle-panel').setAttribute('aria-expanded', false); }
+  function hidePanel() { if (small() || low()) openLegend(false); $('panel').classList.remove('open'); $('toggle-panel').setAttribute('aria-expanded', false); }
   function openDay(ms) { period = 'day'; show(ms); }
   function buildRows() {
     buildList();
@@ -369,7 +369,16 @@
     const end = w1 - 1;
     $('date-text').textContent = period === 'day' ? F.day.format(w0) : period === 'month' ? F.month.format(w0)
       : period === 'year' ? times.local(w0).getUTCFullYear() : `${F.shortY.format(w0)} – ${F.shortY.format(end)}`;
+    fitDate();
   }
+  // La data resta su una riga: se è lunga si rimpicciolisce
+  function fitDate() {
+    const box = $('date-label'), text = $('date-text');
+    text.style.fontSize = '';
+    const wide = text.offsetWidth, room = box.clientWidth;
+    if (room && wide > room) text.style.fontSize = Math.floor(180 * room / wide) / 10 + 'px';
+  }
+  new ResizeObserver(fitDate).observe($('date-label'));
   // Cambio di periodo
   function show(ms, travel = 1600) {
     setPlaying(false); closeNamer();
@@ -409,7 +418,7 @@
     b.style.setProperty('--c', s.type === 'move' ? MODE[s.mode][1] : '#fff');
     if (s.type === 'move') title.append(icon(s.mode));
     title.append(name); title.title = name;
-    what.append(title, el('small', '', (s.type === 'move' ? kmText(row.km) + ', ' : '') + (s.badTime ? tr('orario non attendibile') : s.gap ? tr('ore senza dati') : durText(row.to - row.from) + (s.inferred && s.type === 'move' ? ` (${tr('mezzo stimato')})` : ''))));
+    what.append(title, el('small', '', (s.type === 'move' ? kmText(row.km) + ', ' : '') + (s.gap ? tr('ore senza dati') : durText(row.to - row.from) + (s.inferred && s.type === 'move' ? ` (${tr('mezzo stimato')})` : ''))));
     b.append(el('time', '', F.time.format(row.from)), el('span', 'rail'), what);
     b.onclick = () => {
       setPlaying(false); setFollow(true); seek(posOfTime(row.from + 1), s.type === 'visit' ? 14 : 0);
@@ -469,7 +478,16 @@
       },
     };
   })();
-  function dotLegend(cls, text) { const x = el('span'); x.append(el('i', 'dot ' + cls), text); return x; }
+  function dotLegend(cls, text) { const x = el('li'); x.append(el('i', 'dot ' + cls), el('span', '', text)); return x; }
+  // Di fianco al pannello, o sotto il tasto se non c'è posto
+  function placeLegend() {
+    const box = $('legend');
+    if (box.hidden) return;
+    const W = $('map').clientWidth, H = $('map').clientHeight, p = $('panel').getBoundingClientRect(), b = $('legend-open').getBoundingClientRect(), beside = p.right + 10 + box.offsetWidth <= W;
+    box.style.left = (beside ? p.right + 10 : Math.max(10, (W - box.offsetWidth) / 2)) + 'px';
+    box.style.top = clamp(beside ? b.top : b.bottom + 8, 10, Math.max(10, H - box.offsetHeight - 10)) + 'px';
+  }
+  function openLegend(v) { $('legend').hidden = !v; $('legend-open').setAttribute('aria-expanded', v); placeLegend(); }
   function buildList() {
     const segs = data.segs;
     let lo = 0, hi = segs.length;
@@ -495,9 +513,11 @@
     list.fill(items);
     const stat = (label, value) => { const d = el('div'); d.append(el('dt', '', label), el('dd', '', value)); return d; };
     $('summary').replaceChildren(...(rows.length ? [stat(tr('Distanza'), kmText(km)), stat(tr('In movimento'), durText(moving)), stat(tr('Luoghi'), String(places.size))] : []));
-    $('legend').replaceChildren(...[...used].sort((a, b) => b[1] - a[1]).map(([m, k]) => {
-      const x = el('span'), i = el('i'); i.style.setProperty('--c', MODE[m][1]); x.append(i, `${modeName(m)} ${kmText(k)}`); return x;
-    }), ...(rows.length ? [dotLegend('here', tr('Dove sei in quel momento')), dotLegend('stay', tr('Sosta: più grande, più lunga'))] : []));
+    const lines = el('ul'), dots = el('ul');
+    for (const [m, k] of [...used].sort((x, y) => y[1] - x[1])) { const li = el('li'); li.style.setProperty('--c', MODE[m][1]); li.append(el('i', 'stroke'), icon(m), el('span', '', modeName(m)), el('b', '', kmText(k))); lines.append(li); }
+    dots.append(dotLegend('here', tr('Dove sei in quel momento')), dotLegend('stay', tr('Sosta: più grande, più lunga')));
+    $('legend-body').replaceChildren(...(used.size ? [el('h3', '', tr('Come ti sei spostato')), lines] : []), el('h3', '', tr('Pallini sulla mappa')), dots);
+    placeLegend();
     map.getSource('places').setData({ type: 'FeatureCollection', features: [...places].map(([key, p]) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
       properties: { key, hours: p.ms / 36e5, title: p.name || tr('Sosta senza nome'),
@@ -621,7 +641,7 @@
     });
   }
   // Copia nel browser, solo se richiesta
-  const DB = 'mappa-spostamenti', DB_FORMAT = 4; // da aumentare se cambia il parser
+  const DB = 'mappa-spostamenti', DB_FORMAT = 5; // da aumentare se cambia il parser
   function withStore(mode, use) {
     return new Promise((ok, no) => {
       const req = indexedDB.open(DB, 1);
@@ -692,7 +712,7 @@
       await syncCopy(d);
       const news = add ? [tr('Ora hai dati dal {a} al {b}.', { a: F.shortY.format(first), b: F.shortY.format(last) })] : [];
       if (d.bad.length) news.push(tr('Non riesco a leggere {file}: ho aperto gli altri file.', { file: d.bad.join(', ') }));
-      if (d.discarded) news.push(d.discarded === 1 ? tr('Scartato 1 spostamento impossibile, oltre 1200 km/h: errori di posizione del telefono.') : tr('Scartati {n} spostamenti impossibili, oltre 1200 km/h: errori di posizione del telefono.', { n: d.discarded }));
+      if (d.discarded) news.push(d.discarded === 1 ? tr('Scartato 1 spostamento impossibile, oltre 1100 km/h: errori di posizione del telefono.') : tr('Scartati {n} spostamenti impossibili, oltre 1100 km/h: errori di posizione del telefono.', { n: d.discarded }));
       if (news.length) notice(news.join(' ') + ($('forget').hidden ? '' : ' ' + tr('Dati salvati in questo browser.')));
     } catch (e) { console.error(e); fail(tr('La lettura non è riuscita. Prova con un file alla volta.')); }
   }
@@ -740,9 +760,14 @@
   $('speed').oninput = (e) => setSpeed(+e.target.value);
   $('speed').ondblclick = () => setSpeed(0);
   $('follow').onclick = () => { setFollow(!follow); if (!playing) follow ? seek(pos) : fit(1600); };
+  $('legend-open').onclick = () => openLegend($('legend').hidden);
+  $('legend-close').onclick = () => { openLegend(false); $('legend-open').focus(); };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('legend').hidden && $('namer').hidden && !document.querySelector('dialog[open]')) openLegend(false); });
+  addEventListener('pointerdown', (e) => { if ((small() || low()) && !$('legend').contains(e.target) && !$('legend-open').contains(e.target)) openLegend(false); }, true);
   $('toggle-panel').onclick = () => $('toggle-panel').setAttribute('aria-expanded', $('panel').classList.toggle('open'));
   $('collapse').onclick = () => {
     const wide = $('ui').classList.toggle('wide');
+    openLegend(false);
     $('collapse').setAttribute('aria-expanded', !wide);
     $('collapse').setAttribute('aria-label', tr(wide ? 'Mostra le tappe' : 'Nascondi le tappe'));
     map.easeTo({ padding: padding(), freezeElevation: true, duration: calm || playing ? 0 : 300 });
@@ -844,7 +869,7 @@
   addEventListener('pointerdown', (e) => { if (!$('namer').contains(e.target)) closeNamer(); }, true);
 
   const rowText = (row) => (row.seg.type === 'visit' ? [row.seg.name || tr('Sosta senza nome'), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${durText(row.to - row.from)}`]
-    : [modeName(row.seg.mode), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${kmText(row.km)}${row.seg.badTime ? ', ' + tr('orario non attendibile') : ''}`]);
+    : [modeName(row.seg.mode), `${F.time.format(row.from)}–${F.time.format(row.to)}, ${kmText(row.km)}`]);
   function mapTip(e) {
     if (!data || !win || !$('namer').hidden) return hideTip();
     const { x, y } = e.point, hit = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ['places', 'dot'] });
@@ -1008,7 +1033,7 @@
     body.replaceChildren(...out);
   }
   $('recap-open').onclick = () => {
-    closeSearch(); setPlaying(false);
+    closeSearch(); setPlaying(false); openLegend(false);
     const when = $('recap-when'), a = times.local(first).getUTCFullYear(), b = times.local(last - 1).getUTCFullYear();
     recapSpans = []; when.replaceChildren();
     const add = (text, span) => { const o = el('option', '', text); o.value = recapSpans.push(span) - 1; when.append(o); return o; };
@@ -1128,7 +1153,7 @@
     if (win) draw(); else $('clock-what').textContent = tr('Nessun dato');
     drawTracks(); ol.scrollTop = y;
   };
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data && !videoJob) { map.setPadding(padding()); drawTracks(); } }, 120); });
-  document.fonts.ready.then(drawTracks);
+  let rt; addEventListener('resize', () => { placeLegend(); clearTimeout(rt); rt = setTimeout(() => { if (data && !videoJob) { map.setPadding(padding()); drawTracks(); placeLegend(); } }, 120); });
+  document.fonts.ready.then(() => { fitDate(); drawTracks(); });
   restoreCopy();
 })();
