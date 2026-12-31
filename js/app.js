@@ -20,7 +20,7 @@
     'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', // matita
   ];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const small = () => innerWidth <= 760;
+  const small = () => innerWidth <= 760, low = () => innerWidth > 760 && innerHeight <= 500; // low: telefono girato
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   let times = createTimes();
   const fmt = (o) => {
@@ -330,7 +330,7 @@
     const s = draw();
     if (follow && !playing) map.jumpTo({ center: [s.x, s.y], elevation: ground(s.x, s.y), zoom: Math.max(map.getZoom(), targetZoom(), minZoom) });
   }
-  const padding = () => (small() ? { left: 0, top: 110, right: 0, bottom: 224 } : { left: $('ui').classList.contains('wide') ? 0 : 334, top: 50, right: 0, bottom: 166 });
+  const padding = () => (small() ? { left: 0, top: 110, right: 0, bottom: 224 } : { left: low() || $('ui').classList.contains('wide') ? 0 : 334, top: 50, right: 0, bottom: 166 });
   function extent() {
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
     for (let i = 0; i < win.X.length; i++) { a = Math.min(a, win.X[i]); c = Math.max(c, win.X[i]); b = Math.min(b, win.Y[i]); d = Math.max(d, win.Y[i]); }
@@ -349,7 +349,7 @@
     const far = farView();
     if (far) return void map.easeTo({ ...far, freezeElevation: true, duration: calm ? 0 : ms });
     const box = extent(), look = { pitch: 45, bearing: -12 };
-    let cam = map.cameraForBounds(box, { padding: small() ? 30 : 70, maxZoom: 15, ...look });
+    let cam = map.cameraForBounds(box, { padding: small() || low() ? 30 : 70, maxZoom: 15, ...look });
     if (!cam) {
       const [[a, b], [c, d]] = box, span = Math.max(c - a, (d - b) * 1.6);
       cam = { center: [(a + c) / 2, (b + d) / 2], zoom: clamp(Math.log2(360 / span * (small() ? .5 : 1)), 1, 15) };
@@ -357,6 +357,8 @@
     map.flyTo({ ...cam, ...look, zoom: Math.min(15, cam.zoom), freezeElevation: true, duration: calm ? 0 : ms });
   }
 
+  // Sui telefoni il pannello copre la mappa
+  function hidePanel() { $('panel').classList.remove('open'); $('toggle-panel').setAttribute('aria-expanded', false); }
   function openDay(ms) { period = 'day'; show(ms); }
   function buildRows() {
     buildList();
@@ -411,7 +413,7 @@
     b.append(el('time', '', F.time.format(row.from)), el('span', 'rail'), what);
     b.onclick = () => {
       setPlaying(false); setFollow(true); seek(posOfTime(row.from + 1), s.type === 'visit' ? 14 : 0);
-      if (small()) { $('panel').classList.remove('open'); $('toggle-panel').setAttribute('aria-expanded', false); }
+      hidePanel();
     };
     li.append(b);
     if (s.type === 'visit') {
@@ -881,7 +883,8 @@
     found.hidden = true; map.getSource('area').setData(EMPTY);
   }
   function goThere(at) {
-    if (small()) { closeSearch(); $('panel').classList.remove('open'); $('toggle-panel').setAttribute('aria-expanded', false); }
+    if (small() || low()) closeSearch();
+    hidePanel();
     openDay(at); setFollow(true); seek(posOfTime(at + 1), 13);
   }
   function showFound(title, days, others = []) {
@@ -959,7 +962,7 @@
     return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: Array.from({ length: 49 }, (_, i) => [s.lng + r / k * Math.cos(i * Math.PI / 24), s.lat + r * Math.sin(i * Math.PI / 24)]) } };
   }
   function showPlace(p, [from, to]) {
-    $('recap').close(); setFollow(false);
+    $('recap').close(); setFollow(false); hidePanel();
     const mine = new Set(p.segs);
     map.getSource('area').setData(ring(p.seg));
     map.setPadding(padding());
@@ -998,7 +1001,7 @@
       out.push(el('h3', '', tr('Come ti sei spostato')), ul);
     }
     const records = el('ul');
-    if (r.day) records.append(record(tr('Giorno con più strada'), kmText(r.day.km), F.day.format(r.day.day), () => { $('recap').close(); openDay(r.day.day); }));
+    if (r.day) records.append(record(tr('Giorno con più strada'), kmText(r.day.km), F.day.format(r.day.day), () => { $('recap').close(); hidePanel(); openDay(r.day.day); }));
     if (r.trip) records.append(record(tr('Spostamento più lungo'), kmText(r.trip.km), `${modeName(r.trip.mode)}, ${F.shortY.format(r.trip.start)}`, () => { $('recap').close(); goThere(r.trip.start); }));
     if (r.far) records.append(record(tr('Più lontano da casa'), kmText(r.far.km), `${r.far.place.name || tr('Sosta senza nome')}, ${F.shortY.format(r.far.place.last)}`, () => showPlace(r.far.place, span)));
     if (records.children.length) out.push(el('h3', '', tr('Record')), records);
