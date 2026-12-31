@@ -17,6 +17,8 @@ I tuoi spostamenti di Google, rivisti su un mappamondo 3D
 <img alt="Nessuna installazione" src="https://img.shields.io/badge/installazione-nessuna-111111?style=flat-square">
 <img alt="Provato su Chrome" src="https://img.shields.io/badge/provato%20su-Chrome-111111?style=flat-square">
 
+**[Provalo online](https://cloudio69.github.io/gt-tool/)**
+
 <img src="docs/schermata.jpg" alt="Una giornata del viaggio di esempio" width="820">
 
 </div>
@@ -25,9 +27,10 @@ Google sa dove sei stato negli ultimi anni, ma guardarlo da Maps è scomodo. Que
 
 ## Come si usa
 
-1. Scarica il progetto (su GitHub: Code > Download ZIP) ed estrai la cartella.
-2. Apri `index.html` con Chrome o Edge.
-3. Trascina nella pagina il file di Google, oppure prova il viaggio di esempio.
+1. Apri [cloudio69.github.io/gt-tool](https://cloudio69.github.io/gt-tool/) con Chrome o Edge.
+2. Trascina nella pagina il file di Google, oppure prova il viaggio di esempio.
+
+Se preferisci averlo sul tuo computer, scarica il progetto (Code > Download ZIP), estrai la cartella e apri `index.html`.
 
 Non c'è niente da installare e non serve un account. Serve internet, perché le mappe arrivano da lì.
 

@@ -17,6 +17,8 @@ Your Google Timeline, played back on a 3D globe
 <img alt="No install" src="https://img.shields.io/badge/install-none-111111?style=flat-square">
 <img alt="Tested on Chrome" src="https://img.shields.io/badge/tested%20on-Chrome-111111?style=flat-square">
 
+**[Try it online](https://cloudio69.github.io/gt-tool/)**
+
 <img src="docs/schermata.jpg" alt="A day from the sample trip" width="820">
 
 </div>
@@ -27,9 +29,10 @@ The interface is in Italian only for now.
 
 ## How to use it
 
-1. Download the project (on GitHub: Code > Download ZIP) and extract the folder.
-2. Open `index.html` in Chrome or Edge.
-3. Drop your Google file on the page, or try the sample trip ("viaggio di esempio").
+1. Open [cloudio69.github.io/gt-tool](https://cloudio69.github.io/gt-tool/) in Chrome or Edge.
+2. Drop your Google file on the page, or try the sample trip ("viaggio di esempio").
+
+If you'd rather keep it on your computer, download the project (Code > Download ZIP), extract the folder and open `index.html`.
 
 Nothing to install, no account. You do need to be online, since that's where the maps come from.
 
