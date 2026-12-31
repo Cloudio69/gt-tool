@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GT Tool – Google Timeline Tool</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="css/icona.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map"></div>
+
+<main id="start">
+  <div class="start-box">
+    <h1>Rivedi i tuoi spostamenti</h1>
+    <p>Trascina qui il file JSON della tua cronologia di Google Maps, oppure sceglilo dal computer.</p>
+    <div class="start-actions">
+      <button class="primary" data-open>Scegli i file JSON</button>
+      <button data-demo>Prova un viaggio di esempio</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="remember" autocomplete="off"><span>Ricorda su questo computer<small>Gli spostamenti restano in questo browser finché non li cancelli. Non usarlo su un computer condiviso: altre pagine aperte dal disco con questo browser potrebbero leggerli.</small></span></label>
+    <p id="message" role="alert"></p>
+    <details>
+      <summary>Dove trovo il file?</summary>
+      <p><b>Android:</b> Impostazioni, Posizione, Servizi di localizzazione, Spostamenti, Esporta dati degli Spostamenti.</p>
+      <p><b>iPhone:</b> Google Maps, la tua foto profilo, Impostazioni, Contenuti personali, Esporta dati degli Spostamenti.</p>
+      <p>Salva il file JSON e passalo su questo computer, per esempio con un cavo o tramite email a te stesso.</p>
+      <p>Funzionano anche i vecchi file di Google Takeout, più di uno alla volta.</p>
+    </details>
+    <p class="quiet">Il file viene letto nel browser e non viene inviato a nessuno. Per mostrare i luoghi dove sei stato, la pagina chiede le immagini di quelle zone ai servizi delle mappe (Esri, OpenTopoMap, Amazon), che quindi vedono quali zone apri. Se cerchi un posto, il testo che scrivi va a OpenStreetMap.</p>
+  </div>
+</main>
+
+<div id="ui" hidden>
+  <section id="panel" aria-label="Percorso del periodo">
+    <div class="period" role="group" aria-label="Periodo">
+      <button data-period="day">Giorno</button><button data-period="week">Settimana</button><button data-period="month">Mese</button><button data-period="year">Anno</button><button data-period="all">Tutto</button>
+    </div>
+    <div class="date-row">
+      <button id="prev" class="icon" aria-label="Periodo precedente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label id="date-label"><span id="date-text"></span><input type="date" id="date" aria-label="Vai alla data"></label>
+      <button id="next" class="icon" aria-label="Periodo successivo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <dl id="summary"></dl>
+    <div id="legend"></div>
+    <ol id="stops"></ol>
+  </section>
+
+  <button id="collapse" aria-expanded="true" aria-controls="panel" aria-label="Nascondi le tappe"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+
+  <div id="tools">
+    <form id="search" role="search">
+      <input id="search-text" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="Cerca un posto" aria-label="Cerca un posto e scopri quando ci sei stato">
+      <button aria-label="Cerca"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5L21 21"/></svg></button>
+      <div id="found" aria-live="polite" hidden></div>
+    </form>
+    <button id="toggle-panel" aria-expanded="false">Tappe</button>
+    <div id="layers">
+      <button id="layers-open" aria-expanded="false" aria-controls="layers-menu"><i data-thumb="hybrid"></i>Mappa</button>
+      <div id="layers-menu" hidden>
+        <fieldset>
+          <legend>Tipo di mappa</legend>
+          <label><input type="radio" name="basemap" value="hybrid" checked><i data-thumb="hybrid"></i><span>Satellite con nomi</span></label>
+          <label><input type="radio" name="basemap" value="satellite"><i data-thumb="satellite"></i><span>Satellite</span></label>
+          <label><input type="radio" name="basemap" value="streets"><i data-thumb="streets"></i><span>Stradale</span></label>
+          <label><input type="radio" name="basemap" value="topo"><i data-thumb="topo"></i><span>Topografica</span></label>
+          <label><input type="radio" name="basemap" value="dark"><i data-thumb="dark"></i><span>Scura</span></label>
+        </fieldset>
+        <label class="switch"><input type="checkbox" id="relief" checked>Rilievo 3D</label>
+        <label class="switch"><input type="checkbox" id="light" checked><span>Luce del giorno<small>Satellite più scuro di notte, nella vista giorno</small></span></label>
+      </div>
+    </div>
+    <button id="video-open">Crea video</button>
+    <button data-open>Apri file</button>
+    <button id="forget" hidden>Cancella i miei dati</button>
+  </div>
+
+  <section id="dock" aria-label="Riproduzione">
+    <button id="play" class="primary" aria-label="Riproduci"><svg viewBox="0 0 24 24"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
+    <div id="clock"><strong id="clock-time"></strong><span id="clock-what"></span><span id="clock-km"></span></div>
+    <div id="tracks">
+      <div id="ribbon" role="slider" tabindex="0" aria-label="Momento del periodo" aria-valuemin="0" aria-valuemax="1000"><canvas></canvas><div id="todo"></div><div id="head"></div></div>
+      <div id="overview"><canvas></canvas><div id="window"></div></div>
+    </div>
+    <div id="controls">
+      <label id="speed-box"><span>Velocità <b id="speed-text">1×</b></span><input type="range" id="speed" min="-4" max="3" step="0.25" value="0" aria-label="Velocità di riproduzione" title="Doppio clic per tornare a 1×"></label>
+      <button id="follow" aria-pressed="true">Segui</button>
+    </div>
+  </section>
+</div>
+<div id="tip" aria-hidden="true" hidden><b></b><span></span></div>
+<form id="namer" aria-labelledby="namer-label" hidden>
+  <label id="namer-label" for="namer-input">Nome di questo luogo</label>
+  <input id="namer-input" maxlength="60" autocomplete="off" placeholder="Per esempio: casa dei nonni">
+  <p id="namer-note"></p>
+  <div class="row"><button type="submit" class="primary">Salva nome</button><button type="button" id="namer-reset">Togli nome</button><button type="button" id="namer-close">Annulla</button></div>
+</form>
+<dialog id="add" aria-labelledby="add-title">
+  <form method="dialog">
+    <h2 id="add-title">Hai già dei dati aperti</h2>
+    <p>Vuoi unire questi file a quelli che stai guardando?</p>
+    <div class="row"><button value="add" class="primary">Aggiungi</button><button value="replace">Sostituisci</button><button value="">Annulla</button></div>
+  </form>
+</dialog>
+<dialog id="video" aria-labelledby="video-title">
+  <h2 id="video-title">Crea un video</h2>
+  <form id="video-form">
+    <p id="video-what"></p>
+    <fieldset class="choice"><legend>Formato</legend>
+      <label><input type="radio" name="format" value="wide" checked><span>Orizzontale</span></label>
+      <label><input type="radio" name="format" value="tall"><span>Verticale, per il telefono</span></label>
+    </fieldset>
+    <div id="video-length">
+      <label for="video-seconds">Durata del percorso</label><output for="video-seconds"></output>
+      <input type="range" id="video-seconds" min="0" step="1">
+      <p></p>
+    </div>
+    <label class="switch"><input type="checkbox" name="names"><span>Mostra nomi e orari delle soste</span></label>
+    <p class="quiet">Il video si crea sul tuo computer e non viene caricato. Fa vedere dove sei stato, casa compresa: pensaci prima di condividerlo.</p>
+    <div class="row"><button type="submit" class="primary">Crea video</button><button type="button" data-close>Annulla</button></div>
+  </form>
+  <div id="video-work" hidden>
+    <canvas></canvas>
+    <progress max="1" value="0" aria-label="Avanzamento"></progress>
+    <p id="video-status" role="status"></p>
+    <button type="button" data-close>Annulla</button>
+  </div>
+  <div id="video-done" hidden>
+    <video controls playsinline></video>
+    <div class="row"><a id="video-save" class="button primary">Salva il video</a><button type="button" data-close>Chiudi</button></div>
+  </div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" multiple hidden>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script src="js/parser.js"></script>
+<script src="js/times.js"></script>
+<script src="js/search.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/mp4.js"></script>
+<script src="js/video.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+c# Cronologia personale: mai nel repository
+*.json
+*.zip
+
+# Video creati dalla mappa: mostrano dove sei stato
+*.mp4
+
+# Rapporti di revisione
+rqsp/
+
+# File del sistema e dell'editor
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
