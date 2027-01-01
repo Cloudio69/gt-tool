@@ -53,7 +53,7 @@ Then copy the JSON to your computer. Old Google Takeout files work too, even sev
 - lets you search for a place and see when you were there, or if you only passed through
 - lets you name your stops, since Google often doesn't
 - switches between satellite, street, topographic and dark maps, with or without terrain
-- makes an MP4 video, landscape or portrait, up to 10 minutes long. Your own computer does the work, and you can look at other tabs in the meantime
+- makes an MP4 video, landscape or 9:16 portrait for Instagram, up to 10 minutes long. Your own computer does the work, and you can look at other tabs in the meantime
 
 Every now and then Google makes up trips like 5000 km in 19 minutes. Anything above 1100 km/h (an airliner does about 900, plus some margin) is dropped.
 

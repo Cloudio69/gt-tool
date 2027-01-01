@@ -339,9 +339,9 @@
     return [[Math.min(a, x - m), Math.min(b, y - m)], [Math.max(c, x + m), Math.max(d, y + m)]];
   }
   // Viaggi lontanissimi: meglio la Terra intera
-  function farView() {
+  function farView(narrow = small()) {
     const [[a, b], [c, d]] = extent();
-    return c - a > 90 || d - b > 60 ? { center: [(a + c) / 2, clamp((b + d) / 2, -50, 50)], zoom: small() ? .7 : 1.5, pitch: 0, bearing: 0 } : null;
+    return c - a > 90 || d - b > 60 ? { center: [(a + c) / 2, clamp((b + d) / 2, -50, 50)], zoom: narrow ? .7 : 1.5, pitch: 0, bearing: 0 } : null;
   }
   function fit(ms) {
     if (!win) return;
@@ -1061,7 +1061,7 @@
       return { x: s.x, y: s.y, zoom: targetZoom(), progress: clamp((s.t - w0) / (w1 - w0), 0, 1), color: s.m ? MODE[s.m][1] : '#e4eaf7', km: kmText(kmAt(s.t)),
         big: day ? $('clock-time').textContent : F.shortY.format(s.t), small: day ? F.day.format(w0) : $('date-text').textContent };
     },
-    bounds: extent, farView,
+    bounds: extent, farView: () => farView(false),
     credits: () => [...new Set(LAYERS[base].map((id) => map.getStyle().sources[id].attribution).filter(Boolean))].join(', '),
     segments: () => rows.filter((r) => r.seg.type === 'move').map((r) => ({ from: (r.from - w0) / (w1 - w0), to: (r.to - w0) / (w1 - w0), color: MODE[r.seg.mode][1] })),
     end() {
@@ -1097,10 +1097,13 @@
     if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
     $('video').close();
   }
+  let formatChosen = false;
+  for (const r of document.getElementsByName('format')) r.onchange = () => { formatChosen = true; };
   $('video-open').onclick = () => {
     if (!win) return notice(tr('In questo periodo non ci sono spostamenti da mettere in un video.'));
     if (!maker.supported) return notice(tr('Questo browser non sa creare video. Prova con Chrome o Edge aggiornati.'));
     closeSearch(); setPlaying(false); videoStep('video-form');
+    if (!formatChosen && (small() || low())) document.querySelector('[name=format][value=tall]').checked = true;
     $('video-what').textContent = tr('Periodo scelto: {p}', { p: $('date-text').textContent });
     videoDays = new Set(rows.filter((r) => r.seg.type === 'move').map((r) => Math.floor(times.local(r.from) / DAY))).size || 1;
     const wanted = videoDays < 2 ? 30 : videoDays * 1.5, k = LENGTHS.findIndex((n) => n >= Math.max(30, wanted));

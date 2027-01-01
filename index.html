@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-drop="Rilascia i file per aprirli">
-<div id="map"></div>
+<div id="stage"><div id="map"></div></div>
 
 <main id="start">
   <div class="lang" role="group" aria-label="Lingua">
@@ -129,8 +129,8 @@
   <form id="video-form">
     <p id="video-what"></p>
     <fieldset class="choice"><legend>Formato</legend>
-      <label><input type="radio" name="format" value="wide" checked><span>Orizzontale</span></label>
-      <label><input type="radio" name="format" value="tall"><span>Verticale, per il telefono</span></label>
+      <label><input type="radio" name="format" value="wide" checked><span>Orizzontale 16:9</span></label>
+      <label><input type="radio" name="format" value="tall"><span>Verticale 9:16, per Instagram</span></label>
     </fieldset>
     <div id="video-length">
       <label for="video-seconds">Durata del percorso</label><output for="video-seconds"></output>

@@ -11,6 +11,8 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: #0f1830; color: var(--text); font: 400 15px/1.45 'Schibsted Grotesk', system-ui, sans-serif; }
+/* Durante il video la mappa è più grande dello schermo: qui non allarga la pagina */
+#stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
 /* Stelle dietro il globo */
 #map {
   position: absolute; inset: 0;
@@ -343,6 +345,8 @@ canvas { width: 100%; height: 100%; display: block; }
   #summary { margin: 4px 18px 8px; }
   .panel-actions { margin-bottom: 8px; }
   #found { max-height: calc(100vh - 80px); }
+  dialog { padding: 14px 20px; }
+  #video-work canvas { max-height: 34vh; }
 }
 /* Schermi stretti */
 @media (max-width: 400px) {

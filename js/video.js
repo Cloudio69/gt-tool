@@ -33,18 +33,33 @@ function createVideoMaker(map, view) {
     }
   }
 
+  // Il segno di css/icona.svg
+  const SIGN = new Path2D('M50 60L50 20L30 20L30 80L70 80L70 60z');
+  const TURNS = [[-.5941, .4229, -.4229, -.5941, 216.9414, 407.9704], [.5955, -.4239, .4239, .5955, 93.6575, 392.0314]];
+  function brand(g, right, top, size, font) {
+    g.save();
+    g.globalAlpha = .6; g.fillStyle = '#fff'; g.shadowColor = 'rgba(6,11,26,.7)'; g.shadowBlur = size * .3;
+    g.font = font; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText('GT Tool', right, top + size / 2);
+    g.translate(right - g.measureText('GT Tool').width - size * 1.3, top); g.scale(size / 73.8, size / 73.8); g.translate(-118.5, -363.1);
+    for (const t of TURNS) { g.save(); g.transform(...t); g.fill(SIGN); g.restore(); }
+    g.restore();
+  }
+
   function painter(canvas, credits, segments) {
     const g = canvas.getContext('2d', { alpha: false }), W = canvas.width, H = canvas.height, k = Math.min(W, H) / 720, m = 40 * k;
+    // In verticale Instagram copre il fondo e il lato destro
+    const tall = H > W, B = tall ? H * .82 : H, right = tall ? W * .86 : W - m;
     const font = (size, weight) => `${weight} ${size * k}px 'Schibsted Grotesk', system-ui, sans-serif`;
     const stars = Array.from({ length: 220 }, (_, i) => [(i * 7919 % 1000) / 1000 * W, (i * 6101 % 997) / 997 * H, (1 + i % 3 * .5) * k, .25 + i % 5 * .13]);
     return (source, info) => {
       g.fillStyle = '#060b1a'; g.fillRect(0, 0, W, H);
       for (const [x, y, r, a] of stars) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, r, r); }
       g.drawImage(source, 0, 0, W, H);
-      const shade = g.createLinearGradient(0, H - 230 * k, 0, H);
+      brand(g, W - m, tall ? H * .13 : m, 26 * k, font(22, 700));
+      const shade = g.createLinearGradient(0, B - 230 * k, 0, B);
       shade.addColorStop(0, 'rgba(12,19,42,0)'); shade.addColorStop(1, 'rgba(12,19,42,.85)');
-      g.fillStyle = shade; g.fillRect(0, H - 230 * k, W, 230 * k);
-      const y = H - 62 * k, len = W - 2 * m, at = m + len * info.progress;
+      g.fillStyle = shade; g.fillRect(0, B - 230 * k, W, H - B + 230 * k);
+      const y = B - 62 * k, len = right - m, at = m + len * info.progress;
       g.fillStyle = 'rgba(238,243,255,.35)'; g.fillRect(m, y - 1.5 * k, len, 3 * k);
       for (const s of segments) {
         g.fillStyle = s.color; g.globalAlpha = s.from <= info.progress ? 1 : .4;
@@ -55,8 +70,8 @@ function createVideoMaker(map, view) {
       g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#fff';
       g.font = font(46, 700); g.fillText(info.big, m, y - 26 * k);
       g.font = font(20, 500); g.fillStyle = '#d5def5'; g.fillText(info.small, m, y - 76 * k);
-      g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = font(30, 700); g.fillText(info.km, W - m, y - 26 * k);
-      g.fillStyle = '#d5def5'; g.font = font(13, 400); g.fillText(credits, W - m, H - 22 * k, len);
+      g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = font(30, 700); g.fillText(info.km, right, y - 26 * k);
+      g.fillStyle = '#d5def5'; g.font = font(13, 400); g.fillText(credits, right, B - 22 * k, len);
     };
   }
 
@@ -83,7 +98,7 @@ function createVideoMaker(map, view) {
       map.setPixelRatio(size.ratio);
       box.style.cssText = `inset:0 auto auto 0;width:${size.w}px;height:${size.h}px`;
       map.resize();
-      map.setPadding({ left: 0, top: 0, right: 0, bottom: size.h * .12 });
+      map.setPadding({ left: 0, top: 0, right: 0, bottom: size.h * (options.format === 'tall' ? .24 : .12) });
       const paint = painter(canvas, view.credits(), view.segments());
       const side = Math.min(3, options.seconds * .2), intro = Math.round(side * FPS), body = Math.round(options.seconds * FPS), outro = intro, total = intro + body + outro;
       const cam = {}; let wide = null, last = null;

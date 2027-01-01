@@ -85,7 +85,7 @@ const ENGLISH = {
   'Giorno con più strada': 'Day with the most distance', 'Spostamento più lungo': 'Longest trip', 'Più lontano da casa': 'Farthest from home',
   'In questo periodo non ci sono spostamenti.': 'There are no trips in this period.',
   // Video
-  'Crea un video': 'Make a video', 'Formato': 'Format', 'Orizzontale': 'Landscape', 'Verticale, per il telefono': 'Portrait, for phones',
+  'Crea un video': 'Make a video', 'Formato': 'Format', 'Orizzontale 16:9': 'Landscape 16:9', 'Verticale 9:16, per Instagram': 'Portrait 9:16, for Instagram',
   'Durata del percorso': 'Route length', 'Mostra nomi e orari delle soste': 'Show stop names and times',
   'Il video si crea sul tuo computer e non viene caricato. Fa vedere dove sei stato, casa compresa: pensaci prima di condividerlo.': 'The video is made on your computer and isn’t uploaded. It shows where you’ve been, home included: think before you share it.',
   'Avanzamento': 'Progress', 'Salva il video': 'Save video', 'Chiudi': 'Close',

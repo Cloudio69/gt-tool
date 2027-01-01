@@ -53,7 +53,7 @@ Poi passa il JSON sul computer. Vanno bene anche i vecchi file di Google Takeout
 - cercare un posto e scoprire quando ci sei stato, o se ci sei solo passato
 - dare un nome alle soste, visto che Google spesso non lo mette
 - cambiare mappa: satellite, stradale, topografica o scura, con o senza rilievo
-- farne un video MP4, orizzontale o verticale, fino a 10 minuti. Lo crea il tuo computer, e intanto puoi guardare altre schede
+- farne un video MP4, orizzontale o verticale 9:16 per Instagram, fino a 10 minuti. Lo crea il tuo computer, e intanto puoi guardare altre schede
 
 Ogni tanto Google si inventa spostamenti da 5000 km in 19 minuti. Quelli oltre i 1100 km/h (un aereo di linea fa circa 900, più un po' di margine) vengono scartati.
 
